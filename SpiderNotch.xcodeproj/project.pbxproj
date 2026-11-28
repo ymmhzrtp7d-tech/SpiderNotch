@@ -16,8 +16,12 @@
 		6A7BC3E066A5836782B0D636 /* CocoonStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B1F2E6B8071489DEDCFC241 /* CocoonStore.swift */; };
 		102755DF20AF1DF1F747E32F /* CocoonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D5D6C9D751A512FE17D826 /* CocoonView.swift */; };
 		20C58C7C4A5F4A45BA809736 /* FileDragWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47BCAB6A23AE2B908FCE5FAB /* FileDragWatcher.swift */; };
+		AAEF65478D7356DCC6F71D9F /* HardwareSensors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851D06AAE27BC598211B9272 /* HardwareSensors.swift */; };
+		A86CBCDA74F9A1720D5DDBC4 /* IslandAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAAE7E2EA2FAFA0C146BFEF5 /* IslandAppearance.swift */; };
 		D0C9E76C6CED798F1176AA19 /* IslandController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E833E50358C782CD847079 /* IslandController.swift */; };
+		CD8E45F6A62D5641E03C3E0A /* IslandGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = D33C135C9883C8556BEB7C43 /* IslandGlass.swift */; };
 		0094909FEEEFA4042AE4964D /* IslandPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F46112E280EFB43EAC210E70 /* IslandPanel.swift */; };
+		CB2E4BC21B7AB1CAB0D5C10F /* IslandSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32A40D68974EF51AA6148B91 /* IslandSettings.swift */; };
 		3F7FB132902F2F42ADD5D801 /* IslandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68F09CD00FE26870C15D9E28 /* IslandView.swift */; };
 		E449E7CD93DEA9962ED94DE8 /* MediaCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992D37ACD8F515B3F61750EE /* MediaCenter.swift */; };
 		8E727DA8F5A799BF1291A434 /* MediaSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438FDDACFC9D1D75930031F8 /* MediaSources.swift */; };
@@ -28,10 +32,14 @@
 		70C1FC5367FA7AC87FDED5F2 /* NotchHandle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B56DB4906C48BC276CC1EE0 /* NotchHandle.swift */; };
 		D0A6B323B15F6CCF6F053EE0 /* NotchPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA438D3A7058A5D119E9EF62 /* NotchPanel.swift */; };
 		529C3A3FD8A92F2C95C025D2 /* NowPlayingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 953F77C0A587390832530B08 /* NowPlayingView.swift */; };
+		E08BD00C326AB9CB30F7D37F /* PerformanceCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 577C53708CAEDDD5192ADC08 /* PerformanceCenter.swift */; };
+		8EACE0049E9415B4A7740D86 /* PerformanceProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D7B59DB2C7C8656C9F9634 /* PerformanceProfiles.swift */; };
+		281DC7555F28BC2BDCEEA2CA /* PerformanceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8835D506147CA08D8185F6E8 /* PerformanceSettings.swift */; };
 		26A344B447DA9B80FDDEFDC5 /* PhotoEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2870B6B4476492C7CFF29D25 /* PhotoEditor.swift */; };
 		568A6A963771834A3F1C29E8 /* PhotoImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4C43B3F8515B2AC528C9D3 /* PhotoImporter.swift */; };
 		66524CCD042999DC7A42D258 /* PhotoSticker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAD2CCFB5B713A78CD289F26 /* PhotoSticker.swift */; };
 		5BC0AD46F81C4BA92C744352 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0844876E4A390CEFA6264B4 /* Preferences.swift */; };
+		A66B46E5D81D267F3A0A7D60 /* QuickSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ECFD6E9F2CB74FA2B92B18E /* QuickSettingsView.swift */; };
 		59F44B51E6466E1B4974C4A6 /* RunningApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66210F21D2C9F5F71945F8E /* RunningApps.swift */; };
 		B5E86F3E27AFFE29DE9FF79A /* ScriptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3CE7245BA81E76384DAC7E3 /* ScriptRunner.swift */; };
 		CBCCF55DC60DFB422471E5E5 /* SettingsSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD8F7C585CF15BAD91DE149 /* SettingsSections.swift */; };
@@ -67,8 +75,12 @@
 		0B1F2E6B8071489DEDCFC241 /* CocoonStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoonStore.swift; sourceTree = "<group>"; };
 		F7D5D6C9D751A512FE17D826 /* CocoonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoonView.swift; sourceTree = "<group>"; };
 		47BCAB6A23AE2B908FCE5FAB /* FileDragWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDragWatcher.swift; sourceTree = "<group>"; };
+		851D06AAE27BC598211B9272 /* HardwareSensors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareSensors.swift; sourceTree = "<group>"; };
+		FAAE7E2EA2FAFA0C146BFEF5 /* IslandAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandAppearance.swift; sourceTree = "<group>"; };
 		96E833E50358C782CD847079 /* IslandController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandController.swift; sourceTree = "<group>"; };
+		D33C135C9883C8556BEB7C43 /* IslandGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandGlass.swift; sourceTree = "<group>"; };
 		F46112E280EFB43EAC210E70 /* IslandPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandPanel.swift; sourceTree = "<group>"; };
+		32A40D68974EF51AA6148B91 /* IslandSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandSettings.swift; sourceTree = "<group>"; };
 		68F09CD00FE26870C15D9E28 /* IslandView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandView.swift; sourceTree = "<group>"; };
 		992D37ACD8F515B3F61750EE /* MediaCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCenter.swift; sourceTree = "<group>"; };
 		438FDDACFC9D1D75930031F8 /* MediaSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaSources.swift; sourceTree = "<group>"; };
@@ -79,10 +91,14 @@
 		5B56DB4906C48BC276CC1EE0 /* NotchHandle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchHandle.swift; sourceTree = "<group>"; };
 		FA438D3A7058A5D119E9EF62 /* NotchPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchPanel.swift; sourceTree = "<group>"; };
 		953F77C0A587390832530B08 /* NowPlayingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
+		577C53708CAEDDD5192ADC08 /* PerformanceCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceCenter.swift; sourceTree = "<group>"; };
+		52D7B59DB2C7C8656C9F9634 /* PerformanceProfiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceProfiles.swift; sourceTree = "<group>"; };
+		8835D506147CA08D8185F6E8 /* PerformanceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceSettings.swift; sourceTree = "<group>"; };
 		2870B6B4476492C7CFF29D25 /* PhotoEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoEditor.swift; sourceTree = "<group>"; };
 		CC4C43B3F8515B2AC528C9D3 /* PhotoImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoImporter.swift; sourceTree = "<group>"; };
 		DAD2CCFB5B713A78CD289F26 /* PhotoSticker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoSticker.swift; sourceTree = "<group>"; };
 		A0844876E4A390CEFA6264B4 /* Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preferences.swift; sourceTree = "<group>"; };
+		0ECFD6E9F2CB74FA2B92B18E /* QuickSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSettingsView.swift; sourceTree = "<group>"; };
 		C66210F21D2C9F5F71945F8E /* RunningApps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningApps.swift; sourceTree = "<group>"; };
 		B3CE7245BA81E76384DAC7E3 /* ScriptRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptRunner.swift; sourceTree = "<group>"; };
 		9AD8F7C585CF15BAD91DE149 /* SettingsSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSections.swift; sourceTree = "<group>"; };
@@ -139,8 +155,12 @@
 				0B1F2E6B8071489DEDCFC241 /* CocoonStore.swift */,
 				F7D5D6C9D751A512FE17D826 /* CocoonView.swift */,
 				47BCAB6A23AE2B908FCE5FAB /* FileDragWatcher.swift */,
+				851D06AAE27BC598211B9272 /* HardwareSensors.swift */,
+				FAAE7E2EA2FAFA0C146BFEF5 /* IslandAppearance.swift */,
 				96E833E50358C782CD847079 /* IslandController.swift */,
+				D33C135C9883C8556BEB7C43 /* IslandGlass.swift */,
 				F46112E280EFB43EAC210E70 /* IslandPanel.swift */,
+				32A40D68974EF51AA6148B91 /* IslandSettings.swift */,
 				68F09CD00FE26870C15D9E28 /* IslandView.swift */,
 				992D37ACD8F515B3F61750EE /* MediaCenter.swift */,
 				438FDDACFC9D1D75930031F8 /* MediaSources.swift */,
@@ -151,10 +171,14 @@
 				5B56DB4906C48BC276CC1EE0 /* NotchHandle.swift */,
 				FA438D3A7058A5D119E9EF62 /* NotchPanel.swift */,
 				953F77C0A587390832530B08 /* NowPlayingView.swift */,
+				577C53708CAEDDD5192ADC08 /* PerformanceCenter.swift */,
+				52D7B59DB2C7C8656C9F9634 /* PerformanceProfiles.swift */,
+				8835D506147CA08D8185F6E8 /* PerformanceSettings.swift */,
 				2870B6B4476492C7CFF29D25 /* PhotoEditor.swift */,
 				CC4C43B3F8515B2AC528C9D3 /* PhotoImporter.swift */,
 				DAD2CCFB5B713A78CD289F26 /* PhotoSticker.swift */,
 				A0844876E4A390CEFA6264B4 /* Preferences.swift */,
+				0ECFD6E9F2CB74FA2B92B18E /* QuickSettingsView.swift */,
 				C66210F21D2C9F5F71945F8E /* RunningApps.swift */,
 				B3CE7245BA81E76384DAC7E3 /* ScriptRunner.swift */,
 				9AD8F7C585CF15BAD91DE149 /* SettingsSections.swift */,
@@ -299,8 +323,12 @@
 				6A7BC3E066A5836782B0D636 /* CocoonStore.swift in Sources */,
 				102755DF20AF1DF1F747E32F /* CocoonView.swift in Sources */,
 				20C58C7C4A5F4A45BA809736 /* FileDragWatcher.swift in Sources */,
+				AAEF65478D7356DCC6F71D9F /* HardwareSensors.swift in Sources */,
+				A86CBCDA74F9A1720D5DDBC4 /* IslandAppearance.swift in Sources */,
 				D0C9E76C6CED798F1176AA19 /* IslandController.swift in Sources */,
+				CD8E45F6A62D5641E03C3E0A /* IslandGlass.swift in Sources */,
 				0094909FEEEFA4042AE4964D /* IslandPanel.swift in Sources */,
+				CB2E4BC21B7AB1CAB0D5C10F /* IslandSettings.swift in Sources */,
 				3F7FB132902F2F42ADD5D801 /* IslandView.swift in Sources */,
 				E449E7CD93DEA9962ED94DE8 /* MediaCenter.swift in Sources */,
 				8E727DA8F5A799BF1291A434 /* MediaSources.swift in Sources */,
@@ -311,10 +339,14 @@
 				70C1FC5367FA7AC87FDED5F2 /* NotchHandle.swift in Sources */,
 				D0A6B323B15F6CCF6F053EE0 /* NotchPanel.swift in Sources */,
 				529C3A3FD8A92F2C95C025D2 /* NowPlayingView.swift in Sources */,
+				E08BD00C326AB9CB30F7D37F /* PerformanceCenter.swift in Sources */,
+				8EACE0049E9415B4A7740D86 /* PerformanceProfiles.swift in Sources */,
+				281DC7555F28BC2BDCEEA2CA /* PerformanceSettings.swift in Sources */,
 				26A344B447DA9B80FDDEFDC5 /* PhotoEditor.swift in Sources */,
 				568A6A963771834A3F1C29E8 /* PhotoImporter.swift in Sources */,
 				66524CCD042999DC7A42D258 /* PhotoSticker.swift in Sources */,
 				5BC0AD46F81C4BA92C744352 /* Preferences.swift in Sources */,
+				A66B46E5D81D267F3A0A7D60 /* QuickSettingsView.swift in Sources */,
 				59F44B51E6466E1B4974C4A6 /* RunningApps.swift in Sources */,
 				B5E86F3E27AFFE29DE9FF79A /* ScriptRunner.swift in Sources */,
 				CBCCF55DC60DFB422471E5E5 /* SettingsSections.swift in Sources */,
@@ -398,7 +430,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huang.SpiderNotch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -423,7 +455,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.3.0;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huang.SpiderNotch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;

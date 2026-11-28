@@ -269,6 +269,10 @@ struct SettingsRootView: View {
                     NowPlayingSection(model: model)
                 case "cocoon":
                     CocoonSection()
+                case "island":
+                    IslandSection(model: model)
+                case "performance":
+                    PerformanceSection()
                 case "general":
                     GeneralSection(model: model)
                 case "updates":
@@ -298,9 +302,11 @@ struct SettingsRootView: View {
             .padding(.bottom, 16)
             SidebarButton(title: "Characters", symbol: "pawprint.fill", id: "library", selection: $section)
             SidebarButton(title: "My Stickers", symbol: "face.smiling", id: "stickers", selection: $section)
-            SidebarButton(title: "Appearance", symbol: "paintbrush.pointed.fill", id: "appearance", selection: $section)
+            SidebarButton(title: "Character Style", symbol: "paintbrush.pointed.fill", id: "appearance", selection: $section)
+            SidebarButton(title: "Island & Glass", symbol: "drop.halffull", id: "island", selection: $section)
             SidebarButton(title: "Now Playing", symbol: "music.note", id: "nowPlaying", selection: $section)
             SidebarButton(title: "Cocoon", symbol: "circle.hexagongrid.fill", id: "cocoon", selection: $section)
+            SidebarButton(title: "Performance", symbol: "gauge.with.dots.needle.67percent", id: "performance", selection: $section)
             SidebarButton(title: "General", symbol: "gearshape.fill", id: "general", selection: $section)
             SidebarButton(title: "Update Center", symbol: "arrow.triangle.2.circlepath", id: "updates", selection: $section)
             SidebarButton(title: "About", symbol: "info.circle.fill", id: "about", selection: $section)
@@ -379,6 +385,24 @@ struct GeneralSection: View {
                     Text("Test the character at your notch")
                     Spacer()
                     Button("Test Drop") { model.tryOnNotch(model.currentID) }
+                }
+            }
+            Section {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Reset customization")
+                        Text("Character style, Liquid Glass, island size and Performance Center options go back to their defaults. Your characters, stickers and Cocoon files are kept.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    Button("Reset to Defaults…") {
+                        if Alerts.confirm(title: "Reset customization?",
+                                          message: "Character style, Liquid Glass, island size and Performance Center options go back to their defaults. Your characters, stickers and Cocoon files are kept.",
+                                          button: "Reset") {
+                            Preferences.resetCustomization()
+                        }
+                    }
                 }
             }
             Section("About") {

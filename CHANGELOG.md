@@ -9,6 +9,43 @@ the release notes and as the "What's new" text in the update window.
 
 ## Unreleased
 
+## 1.5.0 (28 November 2026)
+
+- **Liquid Glass island.** The island is now a glass surface that blurs what's
+  behind it (macOS's own live blur), with a soft reflection, a light rim and a
+  shadow, and it still melts into the black camera notch. New **Settings →
+  Island & Glass** page with a live preview: transparency (Fully Transparent,
+  Clear, Medium, Frosted, More Opaque, or the classic Solid black), glass colour
+  (Dark, Neutral, Light, Bright White), a Liquid Glass intensity slider, and
+  fine-tuning for blur, opacity, white tint, border, reflection, shadow and
+  corner roundness. Text always stays readable, even over a white page.
+- **Island size.** Presets (Minimal, Balanced, Large, Extra Large) or your own
+  scale, width and height. The island keeps its proportions, always grows down
+  from the notch below the camera and menu bar, and scales itself down if a
+  size wouldn't fit your screen. Choose how it opens (Bouncy, Smooth or
+  Instant) and how fast.
+- **Sticker controls.** Show or hide the character (hiding it never hides the
+  island: the Cocoon, AirDrop, Now Playing and Quick Settings keep working),
+  turn its animation off, and fine-tune where it hangs. Settings → Character
+  Style.
+- **Mac Performance Center** (Settings → Performance, or the spider menu): live
+  CPU and memory use, CPU and GPU temperatures, every fan's speed with its
+  minimum and maximum, and the thermal state, with two-minute charts. Only
+  values your Mac really reports are shown.
+- **Performance profiles**: Quiet (Low Power Mode), Balanced (Automatic),
+  Cooling (High Power Mode, on Macs that have it) and Custom (different modes
+  on battery and on the power adapter), plus a one-click **Restore Automatic**.
+  They use Apple's own Energy Modes; macOS asks for your administrator
+  password. Fans and thermal protection always stay under macOS's automatic
+  control: SpiderNotch only reads the fans and never writes to the hardware.
+- **Quick Settings in the island**: a new slider tab beside the notch (and in
+  the spider menu) to show or hide the character, set the glass intensity and
+  island size, see CPU, temperature and fans, switch performance profile, and
+  open the app switcher.
+- **Reset to Defaults** (Settings → General) puts the character style, glass,
+  size and Performance Center options back, without touching your characters,
+  stickers or Cocoon files.
+
 ## 1.4.0 (6 November 2026)
 
 - **The island is always there for you.** Hovering the notch now always opens

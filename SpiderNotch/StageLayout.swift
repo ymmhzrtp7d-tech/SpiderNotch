@@ -39,6 +39,8 @@ struct StageLayout {
     let isPhoto: Bool
     /// The furthest the character may ever swing, in radians.
     let maxSwingAngle: CGFloat
+    /// Blinks, breathing and wobbles (Settings → Character → Animation).
+    let animated: Bool
 
     var showsThread: Bool { entrance == .thread }
 
@@ -60,12 +62,15 @@ struct StageLayout {
         // Where along the notch the character hangs.
         let notch = geometry.notchRect
         let inset = min(max(width * 0.35, 14), notchWidth / 2)
-        let attachX: CGFloat
+        var attachX: CGFloat
         switch settings.position {
         case .left: attachX = notch.minX + inset
         case .center: attachX = notch.midX
         case .right: attachX = notch.maxX - inset
         }
+        // The fine-tune slider, kept well inside the screen.
+        attachX += settings.offsetX
+        attachX = min(max(attachX, geometry.screenFrame.minX + width), geometry.screenFrame.maxX - width)
 
         // How far below the top of the screen the character's attach point hangs.
         let hangDepth: CGFloat
@@ -105,6 +110,7 @@ struct StageLayout {
         entrance = settings.entrance
         isPhoto = sticker.isPhoto
         maxSwingAngle = maxAngle
+        animated = settings.animated
         attachScreenX = attachX
         screenTop = screen.maxY
     }

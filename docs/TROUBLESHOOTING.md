@@ -61,7 +61,31 @@ You only do this once. Updates installed by SpiderNotch itself don't ask again.
 Settings → General → turn on **Launch at login**. If macOS asks, allow
 SpiderNotch in System Settings → General → **Login Items & Extensions**.
 
+## The island looks too light, too dark, or too big
+
+Settings → **Island & Glass** shows a live preview. "Reset Island to Defaults"
+on that page puts the glass and size back. Very light or clear glass keeps a
+soft dark shade behind the content on purpose, so white text stays readable.
+If **Reduce Transparency** is on (System Settings → Accessibility → Display),
+macOS turns blur off and the glass is drawn solid.
+
+## Performance Center: missing temperatures, fans show "Off", or no Cooling
+
+- Values your Mac doesn't report are shown as unavailable, never guessed.
+- Many MacBook Pro fans stop completely when the Mac is cool: that's "Off".
+- SpiderNotch never sets fan speeds itself; macOS always controls the fans.
+- **Cooling** needs High Power Mode, which only some MacBook Pro models have.
+- Changing the profile asks for your administrator password. If you cancel,
+  nothing changes. **Restore Automatic** puts the Energy Mode back to
+  Automatic everywhere.
+
 ## Reset everything
+
+To reset only the look (character style, glass, size and Performance Center
+options) and keep your characters, stickers and Cocoon files: Settings →
+General → **Reset to Defaults…**.
+
+To reset everything instead:
 
 Quit SpiderNotch, then in Terminal:
 

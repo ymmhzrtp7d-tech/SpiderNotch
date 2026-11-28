@@ -17,6 +17,10 @@ account, no ads, no analytics, no tracking.**
 - **Your open apps.** The app switcher reads the list of running apps from
   macOS. It's never stored or sent anywhere.
 
+- **Performance readings.** Temperatures, fan speeds, CPU and memory use are
+  read on your Mac only while the Performance Center or Quick Settings is open.
+  They're never saved or sent anywhere.
+
 ## What uses the internet
 
 | What | Sent to | What they can see |
@@ -35,6 +39,10 @@ You can turn off automatic update checks in **Settings → Updates**.
 - **Photos** (only when you choose *From Photos* in My Stickers): to pick the
   one photo you choose.
 - **Login Items** (only if you turn on *Launch at login*).
+
+- **Administrator password** (only when you change the performance profile):
+  macOS asks for it to switch the Energy Mode with Apple's `pmset` tool.
+  SpiderNotch never sees or stores your password.
 
 ## Contact
 

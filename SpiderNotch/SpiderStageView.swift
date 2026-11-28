@@ -168,7 +168,7 @@ final class SpiderStageView: NSView {
             webLayer.path = path
             webLayer.isHidden = !layout.showsThread
 
-            fakeNotchLayer.isHidden = !layout.drawsFakeNotch
+            fakeNotchLayer.isHidden = !layout.drawsFakeNotch || characterHidden
             fakeNotchLayer.path = SpiderStageView.notchShape(in: notchRect)
             fakeNotchLayer.opacity = 0
         }
@@ -260,8 +260,19 @@ final class SpiderStageView: NSView {
     }
 
     /// The same, for a point in this view's own coordinates.
+    /// Hides the character completely (Settings → Character → Show sticker off).
+    /// Everything else keeps working: the island still opens when you hover.
+    var characterHidden = false {
+        didSet {
+            instantly {
+                clipLayer.isHidden = characterHidden
+                fakeNotchLayer.isHidden = characterHidden || !(layout?.drawsFakeNotch ?? false)
+            }
+        }
+    }
+
     func stickerContains(viewPoint: NSPoint) -> Bool {
-        guard isOut, let root = layer else { return false }
+        guard isOut, !characterHidden, let root = layer else { return false }
         // Ask the layers where they are on screen right now ("presentation" = mid-animation).
         let shown = root.presentation() ?? root
         guard let hit = shown.hitTest(viewPoint) else { return false }
@@ -378,7 +389,7 @@ final class SpiderStageView: NSView {
 
     /// Small, never-ending movements so it feels alive while it's out.
     private func startIdleMotion() {
-        guard let layout = layout else { return }
+        guard let layout = layout, layout.animated else { return } // Animation off: it stays still
         let float = layout.floatAmount
 
         switch layout.entrance {
@@ -456,7 +467,7 @@ final class SpiderStageView: NSView {
     /// An 11-second loop of faces: blink, a double blink, and a big smile.
     /// It's one Core Animation, so it costs no CPU while it plays.
     private func startFaceLoop() {
-        guard let open = openFace, let blink = blinkFace else { return }
+        guard layout?.animated ?? true, let open = openFace, let blink = blinkFace else { return }
         let smile = happyFace ?? open
         let loopLength = 11.0
         // Each face shows from its start time until the next one starts.
@@ -478,7 +489,7 @@ final class SpiderStageView: NSView {
 
     /// A happy little hop when you click the character.
     func celebrate() {
-        guard isOut, let layout = layout else { return }
+        guard isOut, let layout = layout, layout.animated else { return }
         let duration = 0.5
 
         // Big smile (if the character has a happy face).
@@ -579,7 +590,7 @@ final class SpiderStageView: NSView {
 
     /// Your cursor bumped into the character: it swings (or wobbles) away with a happy "boing".
     func poke(deltaX: CGFloat) {
-        guard isOut, let layout = layout else { return }
+        guard isOut, let layout = layout, layout.animated else { return }
         let direction: CGFloat = deltaX >= 0 ? 1 : -1
         let strength = min(max(abs(deltaX) / 10, 0.4), 1)
 

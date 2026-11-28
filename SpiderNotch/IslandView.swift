@@ -17,6 +17,18 @@ enum IslandMode {
     case nowPlaying
     /// The Cocoon: files you keep handy (CocoonView).
     case files
+    /// Quick Settings: sticker, glass, size and performance (QuickSettingsView).
+    case controls
+}
+
+/// Which tabs show beside the notch.
+struct IslandTabs: Equatable {
+    var media = false
+    var cocoon = false
+    var controls = false
+
+    static let none = IslandTabs()
+    var any: Bool { media || cocoon || controls }
 }
 
 @MainActor
@@ -24,10 +36,12 @@ final class IslandView: NSView {
     let switcher: AppSwitcherView
     let nowPlaying: NowPlayingView
     let cocoon: NSHostingView<CocoonView>
+    let controls: NSHostingView<QuickSettingsView>
     private let backdrop: IslandBackdropView
     /// Little tabs on either side of the notch: Now Playing ⟷ Cocoon.
     private let mediaTab = IslandButton(symbol: "music.note", size: 12)
     private let cocoonTab = IslandButton(symbol: "circle.hexagongrid.fill", size: 12)
+    private let controlsTab = IslandButton(symbol: "slider.horizontal.3", size: 12)
     /// You clicked one of the tabs.
     var onSelectTab: (@MainActor (IslandMode) -> Void)?
     private(set) var mode: IslandMode = .apps
@@ -40,50 +54,67 @@ final class IslandView: NSView {
         switcher = AppSwitcherView(frame: .zero, apps: apps)
         nowPlaying = NowPlayingView(frame: .zero)
         cocoon = NSHostingView(rootView: CocoonView(model: CocoonModel.shared))
+        controls = NSHostingView(rootView: QuickSettingsView(model: QuickSettingsModel.shared))
         backdrop = IslandBackdropView(frame: NSRect(origin: .zero, size: frameRect.size))
         super.init(frame: frameRect)
         wantsLayer = true
         cocoon.appearance = NSAppearance(named: .darkAqua)
+        controls.appearance = NSAppearance(named: .darkAqua)
         addSubview(backdrop)
-        for view in [switcher, nowPlaying, cocoon] as [NSView] {
+        for view in [switcher, nowPlaying, cocoon, controls] as [NSView] {
             addSubview(view)
             view.alphaValue = 0
             view.isHidden = true
         }
         mediaTab.onPress = { [weak self] in self?.onSelectTab?(.nowPlaying) }
         cocoonTab.onPress = { [weak self] in self?.onSelectTab?(.files) }
+        controlsTab.onPress = { [weak self] in self?.onSelectTab?(.controls) }
         mediaTab.toolTip = "Now Playing"
         cocoonTab.toolTip = "Cocoon: your files"
-        for tab in [mediaTab, cocoonTab] {
+        controlsTab.toolTip = "Quick Settings"
+        for tab in [mediaTab, cocoonTab, controlsTab] {
             tab.isHidden = true
             tab.alphaValue = 0
             addSubview(tab)
         }
     }
 
-    private var tabsVisible = false
+    private var tabs = IslandTabs.none
 
-    /// Shows the tabs beside the notch (only when both Now Playing and the Cocoon are available).
-    func setTabs(visible: Bool, metrics: IslandMetrics) {
+    /// Shows the tabs beside the notch: Now Playing on the left (while something
+    /// plays), the Cocoon and Quick Settings on the right.
+    func setTabs(_ available: IslandTabs, metrics: IslandMetrics) {
         let side: CGFloat = 26
         let y = metrics.notchRect.midY - side / 2
         mediaTab.frame = NSRect(x: metrics.notchRect.minX - side - 12, y: y, width: side, height: side)
-        cocoonTab.frame = NSRect(x: metrics.notchRect.maxX + 12, y: y, width: side, height: side)
-        tabsVisible = visible
-        if visible {
-            mediaTab.isHidden = false
-            cocoonTab.isHidden = false
-        }
+        // Cocoon right next to the notch; Quick Settings beside it (or in its place).
+        let firstRight = metrics.notchRect.maxX + 12
+        cocoonTab.frame = NSRect(x: firstRight, y: y, width: side, height: side)
+        let controlsX = available.cocoon ? firstRight + side + 6 : firstRight
+        controlsTab.frame = NSRect(x: controlsX, y: y, width: side, height: side)
+        tabs = available
+        mediaTab.isHidden = !available.media
+        cocoonTab.isHidden = !available.cocoon
+        controlsTab.isHidden = !available.controls
         updateTabHighlight()
     }
 
-    /// The tab for what's showing is bright; the other one is dimmed.
+    /// The tab for what's showing is bright; the others are dimmed.
     private func updateTabHighlight() {
+        // Only show tabs when there's somewhere else to go.
+        let count = [tabs.media, tabs.cocoon, tabs.controls].filter { $0 }.count
+        let show = count >= 2 || (count == 1 && !isShowingOnlyTab)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.2
-            mediaTab.animator().alphaValue = tabsVisible ? (mode == .nowPlaying ? 1 : 0.4) : 0
-            cocoonTab.animator().alphaValue = tabsVisible ? (mode == .files ? 1 : 0.4) : 0
+            mediaTab.animator().alphaValue = show && tabs.media ? (mode == .nowPlaying ? 1 : 0.4) : 0
+            cocoonTab.animator().alphaValue = show && tabs.cocoon ? (mode == .files ? 1 : 0.4) : 0
+            controlsTab.animator().alphaValue = show && tabs.controls ? (mode == .controls ? 1 : 0.4) : 0
         }
+    }
+
+    /// True when the one available tab is the view already showing.
+    private var isShowingOnlyTab: Bool {
+        (tabs.media && mode == .nowPlaying) || (tabs.cocoon && mode == .files) || (tabs.controls && mode == .controls)
     }
 
     required init?(coder: NSCoder) {
@@ -119,25 +150,37 @@ final class IslandView: NSView {
         case .apps: return switcher
         case .nowPlaying: return nowPlaying
         case .files: return cocoon
+        case .controls: return controls
         }
     }
 
-    /// Grows the island out of the notch, then fades its content in.
-    func expand(with metrics: IslandMetrics, mode: IslandMode) {
-        self.mode = mode
+    /// Puts content where the metrics say, scaled to the island size setting.
+    private func place(_ view: NSView, metrics: IslandMetrics) {
+        view.frame = metrics.contentRect
+        if abs(metrics.scale - 1) > 0.001 {
+            // A bounds size different from the frame size scales the drawing (and clicks).
+            view.bounds = NSRect(origin: .zero, size: metrics.contentSize)
+        }
+    }
+
+    /// The island's outline when fully open.
+    private func openShape(_ metrics: IslandMetrics) -> CGPath {
+        IslandShape.island(metrics.islandRect, cornerRadius: backdrop.cornerRadius * min(max(metrics.scale, 0.85), 1.25))
+    }
+
+    /// Glass or size settings changed while the island is open: redraw and resize.
+    func relayout(with metrics: IslandMetrics) {
         islandRect = metrics.islandRect
         backdrop.frame = bounds
-        backdrop.setShape(IslandShape.notch(metrics.notchRect))
-        backdrop.morph(to: IslandShape.island(metrics.islandRect), bouncy: true)
+        backdrop.reloadSettings()
+        backdrop.setNotchHeight(metrics.notchRect.height)
+        backdrop.morph(to: openShape(metrics), bouncy: false)
+        place(content(for: mode), metrics: metrics)
+        setTabs(tabs, metrics: metrics)
+    }
 
-        let shown = content(for: mode)
-        for other in [switcher, nowPlaying, cocoon] as [NSView] where other !== shown {
-            other.isHidden = true
-            other.alphaValue = 0
-        }
-        shown.frame = metrics.contentRect
-        shown.isHidden = false
-        shown.alphaValue = 0
+    /// Starts and stops whatever the content needs while it's on screen.
+    private func willShow(_ mode: IslandMode) {
         switch mode {
         case .apps:
             switcher.reloadApps()
@@ -146,7 +189,39 @@ final class IslandView: NSView {
             nowPlaying.startTicking()
         case .files:
             CocoonModel.shared.willAppear()
+        case .controls:
+            QuickSettingsModel.shared.willAppear()
         }
+    }
+
+    private func didHide(_ mode: IslandMode) {
+        switch mode {
+        case .apps: break
+        case .nowPlaying: nowPlaying.stopTicking()
+        case .files: CocoonModel.shared.didDisappear()
+        case .controls: QuickSettingsModel.shared.didDisappear()
+        }
+    }
+
+    /// Grows the island out of the notch, then fades its content in.
+    func expand(with metrics: IslandMetrics, mode: IslandMode) {
+        self.mode = mode
+        islandRect = metrics.islandRect
+        backdrop.frame = bounds
+        backdrop.reloadSettings()
+        backdrop.setNotchHeight(metrics.notchRect.height)
+        backdrop.setShape(IslandShape.notch(metrics.notchRect))
+        backdrop.morph(to: openShape(metrics), bouncy: true)
+
+        let shown = content(for: mode)
+        for other in [switcher, nowPlaying, cocoon, controls] as [NSView] where other !== shown {
+            other.isHidden = true
+            other.alphaValue = 0
+        }
+        place(shown, metrics: metrics)
+        shown.isHidden = false
+        shown.alphaValue = 0
+        willShow(mode)
 
         Task { @MainActor [weak self] in
             // Wait until the island has mostly opened.
@@ -161,25 +236,15 @@ final class IslandView: NSView {
         guard newMode != mode else { return }
         let old = content(for: mode)
         let new = content(for: newMode)
+        let oldMode = mode
         mode = newMode
         islandRect = metrics.islandRect
-        backdrop.morph(to: IslandShape.island(metrics.islandRect), bouncy: true)
-        nowPlaying.stopTicking()
-        switch newMode {
-        case .apps:
-            switcher.reloadApps()
-            switcher.scrollToActive()
-        case .nowPlaying:
-            nowPlaying.startTicking()
-        case .files:
-            CocoonModel.shared.willAppear()
-        }
-        if old === cocoon {
-            CocoonModel.shared.didDisappear()
-        }
+        backdrop.morph(to: openShape(metrics), bouncy: true)
+        didHide(oldMode)
+        willShow(newMode)
         updateTabHighlight()
         fadeOut(old)
-        new.frame = metrics.contentRect
+        place(new, metrics: metrics)
         new.isHidden = false
         new.alphaValue = 0
         Task { @MainActor [weak self] in
@@ -213,98 +278,21 @@ final class IslandView: NSView {
 
     /// Fades the content out and shrinks the island back into the notch.
     func collapse(with metrics: IslandMetrics, completion: @escaping @MainActor @Sendable () -> Void) {
-        nowPlaying.stopTicking()
-        if mode == .files {
-            CocoonModel.shared.didDisappear()
-        }
+        didHide(mode)
         let shown = content(for: mode)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.12
             shown.animator().alphaValue = 0
             mediaTab.animator().alphaValue = 0
             cocoonTab.animator().alphaValue = 0
+            controlsTab.animator().alphaValue = 0
         }
         backdrop.morph(to: IslandShape.notch(metrics.notchRect), bouncy: false)
+        // Wait for the shrink to finish (it follows the island animation speed).
+        let wait = min(max(backdrop.morphDuration, 0.15), 0.9)
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 380_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             completion()
-        }
-    }
-}
-
-/// Draws the black island shape (and its soft shadow) with Core Animation.
-@MainActor
-final class IslandBackdropView: NSView {
-    private let shape = CAShapeLayer()
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        layer = CALayer()
-        wantsLayer = true
-        shape.fillColor = NSColor.black.cgColor
-        shape.shadowColor = NSColor.black.cgColor
-        shape.shadowOpacity = 0.35
-        shape.shadowRadius = 16
-        shape.shadowOffset = CGSize(width: 0, height: -5)
-        layer?.addSublayer(shape)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("IslandBackdropView is only created in code.")
-    }
-
-    // Draw the outline at full Retina sharpness.
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        updateScale()
-    }
-
-    override func viewDidChangeBackingProperties() {
-        super.viewDidChangeBackingProperties()
-        updateScale()
-    }
-
-    private func updateScale() {
-        let scale = window?.backingScaleFactor ?? 2
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        layer?.contentsScale = scale
-        shape.contentsScale = scale
-        CATransaction.commit()
-    }
-
-    /// Sets the outline straight away, with no animation.
-    func setShape(_ path: CGPath) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        shape.removeAllAnimations()
-        shape.frame = bounds
-        shape.path = path
-        shape.shadowPath = path
-        CATransaction.commit()
-    }
-
-    /// Springs the outline to a new shape. "Bouncy" overshoots a little, like the Dynamic Island.
-    func morph(to path: CGPath, bouncy: Bool) {
-        let start = (shape.presentation() ?? shape).path ?? path
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        shape.path = path
-        shape.shadowPath = path
-        CATransaction.commit()
-
-        let stiffness: CGFloat = bouncy ? 320 : 420
-        let dampingRatio: CGFloat = bouncy ? 0.7 : 1.0
-        for keyPath in ["path", "shadowPath"] {
-            let spring = CASpringAnimation(keyPath: keyPath)
-            spring.fromValue = start
-            spring.toValue = path
-            spring.mass = 1
-            spring.stiffness = stiffness
-            spring.damping = 2 * dampingRatio * stiffness.squareRoot()
-            spring.initialVelocity = 0
-            spring.duration = spring.settlingDuration
-            shape.add(spring, forKey: keyPath)
         }
     }
 }
@@ -318,8 +306,8 @@ enum IslandShape {
         path(in: rect, cornerRadius: min(10, rect.height / 2), shoulder: 6)
     }
 
-    static func island(_ rect: NSRect) -> CGPath {
-        path(in: rect, cornerRadius: 30, shoulder: 10)
+    static func island(_ rect: NSRect, cornerRadius: CGFloat = 30) -> CGPath {
+        path(in: rect, cornerRadius: cornerRadius, shoulder: 10)
     }
 
     static func path(in rect: NSRect, cornerRadius: CGFloat, shoulder: CGFloat) -> CGPath {

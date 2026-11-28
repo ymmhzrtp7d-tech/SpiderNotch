@@ -43,6 +43,15 @@ enum TestRunner {
         ("Updates are labelled major / features / fixes", testUpdateKind),
         ("Release notes highlights from Markdown and HTML", testReleaseHighlights),
         ("GitHub release list is read correctly", testGitHubReleases),
+        ("Liquid Glass keeps text readable at every setting", testGlassReadability),
+        ("Glass presets and the classic solid look", testGlassPresets),
+        ("Island sizes fit on every screen and below the notch", testIslandSizesFit),
+        ("Island presets keep their order and sizes", testIslandPresets),
+        ("Hiding or stilling the sticker keeps everything else", testStickerVisibilityAndMotion),
+        ("Reset customization never touches files or stickers", testResetCustomization),
+        ("Energy Modes are read correctly from pmset", testEnergyModeParsing),
+        ("Profiles only offer what the Mac supports", testProfileSupport),
+        ("Sensor values are decoded, junk is ignored", testSensorDecoding),
     ]
 
     static func main() {
@@ -325,5 +334,200 @@ enum TestRunner {
         expect(Preferences.Default.enabled, "enabled by default")
         expect(Preferences.Default.cocoonEnabled && !Preferences.Default.cocoonShowDownloads,
                "Cocoon on, Downloads off until you allow it")
+    }
+
+    // MARK: - 1.5: glass, size, sticker, performance
+
+    static func testGlassReadability() {
+        for transparency in GlassTransparency.allCases {
+            for tint in GlassTint.allCases {
+                for intensity in [0.0, 0.5, 1.0] {
+                    for white in [0.0, 1.0] {
+                        var glass = GlassSettings(transparency: transparency, tint: tint, intensity: intensity)
+                        let preset = transparency.presetValues
+                        glass.blur = preset.blur
+                        glass.opacity = preset.opacity
+                        glass.whiteTint = white
+                        let resolved = glass.resolved()
+                        expect(resolved.worstCaseLightness <= ResolvedGlass.maxLightness + 0.001,
+                               "\(transparency)/\(tint)/\(intensity)/\(white): text readable (\(resolved.worstCaseLightness))")
+                        expect(resolved.contrastFloor >= 0 && resolved.contrastFloor <= 0.9, "floor in range")
+                    }
+                }
+            }
+        }
+        // Extreme slider values too.
+        let extreme = GlassSettings(transparency: .clear, tint: .white, intensity: 1, blur: 0, opacity: 1, whiteTint: 1)
+        let dark = GlassSettings().resolved()
+        expect(dark.usesMaterial && dark.contrastFloor < 0.05, "the default dark frosted glass needs no extra shade")
+        expect(extreme.resolved().worstCaseLightness <= ResolvedGlass.maxLightness + 0.001, "solid white glass still gets a readable shade")
+    }
+
+    static func testGlassPresets() {
+        let defaults = UserDefaults(suiteName: "SpiderNotchTests.glass")!
+        defaults.removePersistentDomain(forName: "SpiderNotchTests.glass")
+        GlassSettings.choose(.opaque, in: defaults)
+        let glass = GlassSettings.current(defaults)
+        expect(glass.transparency == .opaque, "transparency saved")
+        expect(glass.opacity == GlassTransparency.opaque.presetValues.opacity, "picking a transparency sets opacity")
+        expect(GlassSettings.current(defaults).cornerRadius == 30, "default corner radius")
+        let solid = GlassSettings(transparency: .solid).resolved()
+        expect(!solid.usesMaterial && solid.tintAlpha == 1 && solid.tintWhite < 0.1, "Solid is the classic black island")
+        let transparent = GlassSettings(transparency: .transparent, blur: 0, opacity: 0).resolved()
+        expect(!transparent.usesMaterial, "fully transparent uses no blur")
+        defaults.set(5.0, forKey: Preferences.Key.glassIntensity)
+        expect(GlassSettings.current(defaults).intensity == 1, "out-of-range values are clamped")
+        defaults.removePersistentDomain(forName: "SpiderNotchTests.glass")
+    }
+
+    static func testIslandSizesFit() {
+        let screens: [NotchGeometry] = [
+            makeGeometry(),
+            // 13" MacBook Air
+            NotchGeometry(screenFrame: NSRect(x: 0, y: 0, width: 1470, height: 956),
+                          notchRect: NSRect(x: 735 - 92, y: 956 - 32, width: 184, height: 32), isHardwareNotch: true, backingScale: 2),
+            // A small external display with the pretend notch
+            NotchGeometry(screenFrame: NSRect(x: 1512, y: 0, width: 1024, height: 640),
+                          notchRect: NSRect(x: 1512 + 512 - 90, y: 640 - 25, width: 180, height: 25), isHardwareNotch: false, backingScale: 1),
+        ]
+        let contents = [NowPlayingMetrics.contentSize, CocoonMetrics.contentSize, QuickSettingsMetrics.contentSize,
+                        IslandMetrics.appsContentSize(appCount: 40)]
+        for geometry in screens {
+            for preset in IslandPreset.allCases where preset != .custom {
+                let v = preset.values!
+                let size = IslandSize(preset: preset, scale: v.scale, width: v.width, height: v.height)
+                for content in contents {
+                    let m = IslandMetrics(geometry: geometry, contentSize: content, size: size)
+                    let screen = geometry.screenFrame
+                    let island = m.islandScreenRect
+                    expect(island.minX >= screen.minX - 0.5 && island.maxX <= screen.maxX + 0.5,
+                           "\(preset) \(content): island stays on screen")
+                    expect(island.height <= max(screen.height * 0.45, geometry.notchRect.height + 120) + 1,
+                           "\(preset) \(content): island not too deep")
+                    expect(m.islandRect.contains(m.contentRect.insetBy(dx: 0.5, dy: 0.5)), "\(preset): content inside the island")
+                    expect(m.contentRect.maxY <= m.notchRect.minY + 0.5, "\(preset): content below the camera notch")
+                    expect(m.panelFrame.maxY == screen.maxY, "\(preset): grows from the top edge")
+                    expect(abs(m.contentRect.width - m.contentSize.width * m.scale) <= 1, "content scaled evenly")
+                }
+            }
+        }
+        // Extreme custom values still fit.
+        let huge = IslandSize(preset: .custom, scale: 1.35, width: 2, height: 2)
+        let small = screens[2]
+        let m = IslandMetrics(geometry: small, contentSize: CocoonMetrics.contentSize, size: huge)
+        expect(m.islandScreenRect.width <= small.screenFrame.width - 79, "huge custom size is scaled down to fit")
+        // The standard size matches the original 1.4 layout.
+        let standard = IslandMetrics(geometry: screens[0], contentSize: NowPlayingMetrics.contentSize, size: IslandSize())
+        expect(standard.scale == 1 && standard.contentRect.height == NowPlayingMetrics.contentSize.height, "standard size unchanged")
+    }
+
+    static func testIslandPresets() {
+        let order: [IslandPreset] = [.minimal, .balanced, .large, .extraLarge]
+        let geometry = makeGeometry()
+        var last: CGFloat = 0
+        for preset in order {
+            let v = preset.values!
+            let m = IslandMetrics(geometry: geometry, contentSize: NowPlayingMetrics.contentSize,
+                                  size: IslandSize(preset: preset, scale: v.scale, width: v.width, height: v.height))
+            expect(m.islandRect.width > last, "\(preset) is bigger than the one before")
+            last = m.islandRect.width
+        }
+        let defaults = UserDefaults(suiteName: "SpiderNotchTests.size")!
+        defaults.removePersistentDomain(forName: "SpiderNotchTests.size")
+        IslandSize.choose(.large, in: defaults)
+        expect(IslandSize.current(defaults).scale == IslandPreset.large.values!.scale, "preset sets the scale slider")
+        IslandSize.choose(.custom, in: defaults)
+        expect(IslandSize.current(defaults).scale == IslandPreset.large.values!.scale, "Custom keeps your sliders")
+        expect(IslandSize(expansion: .instant).spring(bouncy: true) == nil, "Instant has no animation")
+        let fast = IslandSize(animationSpeed: 2).spring(bouncy: false)!.stiffness
+        let slow = IslandSize(animationSpeed: 0.5).spring(bouncy: false)!.stiffness
+        expect(fast > slow, "faster animation = stiffer spring")
+        defaults.removePersistentDomain(forName: "SpiderNotchTests.size")
+    }
+
+    static func testStickerVisibilityAndMotion() {
+        var still = settings()
+        still.animated = false
+        let motion = still.effectiveMotion
+        expect(motion.swing == 0 && motion.bounce == 0 && motion.floatAmount == 0, "animation off: no swing, bounce or float")
+        let layout = StageLayout(geometry: makeGeometry(), settings: motion, sticker: makeSticker())
+        expect(!layout.animated, "the stage knows animation is off")
+        var hidden = settings()
+        hidden.stickerVisible = false
+        // Hiding the sticker must never stop the island from opening.
+        expect(HoverIsland.choose(enabled: hidden.enabled, mediaAvailable: false, cocoonOnHover: true) == .files,
+               "hidden sticker: the Cocoon still opens on hover")
+        expect(HoverIsland.choose(enabled: hidden.enabled, mediaAvailable: true, cocoonOnHover: true) == .nowPlaying,
+               "hidden sticker: Now Playing still opens on hover")
+        var moved = settings()
+        moved.offsetX = 60
+        let centred = StageLayout(geometry: makeGeometry(), settings: settings(), sticker: makeSticker())
+        let shifted = StageLayout(geometry: makeGeometry(), settings: moved, sticker: makeSticker())
+        expect(abs((shifted.panelFrame.minX + shifted.pivot.x) - (centred.panelFrame.minX + centred.pivot.x) - 60) < 0.5,
+               "fine-tune moves the character")
+        moved.offsetX = 5000
+        let far = StageLayout(geometry: makeGeometry(), settings: moved, sticker: makeSticker())
+        expect(far.panelFrame.minX + far.pivot.x < makeGeometry().screenFrame.maxX, "fine-tune never leaves the screen")
+    }
+
+    static func testResetCustomization() {
+        let defaults = UserDefaults(suiteName: "SpiderNotchTests.reset")!
+        defaults.removePersistentDomain(forName: "SpiderNotchTests.reset")
+        defaults.set(false, forKey: Preferences.Key.stickerVisible)
+        defaults.set("white", forKey: Preferences.Key.glassTint)
+        defaults.set(1.3, forKey: Preferences.Key.islandScale)
+        defaults.set("builtin:cat", forKey: Preferences.Key.characterID)
+        defaults.set(false, forKey: Preferences.Key.cocoonEnabled)
+        Preferences.resetCustomization(defaults)
+        expect(defaults.object(forKey: Preferences.Key.stickerVisible) == nil, "sticker visibility reset")
+        expect(defaults.object(forKey: Preferences.Key.glassTint) == nil, "glass reset")
+        expect(defaults.object(forKey: Preferences.Key.islandScale) == nil, "size reset")
+        expect(defaults.string(forKey: Preferences.Key.characterID) == "builtin:cat", "your character is kept")
+        expect(defaults.object(forKey: Preferences.Key.cocoonEnabled) as? Bool == false, "Cocoon settings are kept")
+        expect(!Preferences.customizationKeys.contains { $0.lowercased().contains("cocoon") }, "no Cocoon keys in the reset list")
+        defaults.removePersistentDomain(forName: "SpiderNotchTests.reset")
+    }
+
+    static func testEnergyModeParsing() {
+        // An M1 Pro MacBook Pro: Low Power Mode only.
+        let cap = "Capabilities for Battery Power:\n displaysleep\n sleep\n lowpowermode\n"
+        let custom = "Battery Power:\n lowpowermode         1\n sleep 1\nAC Power:\n lowpowermode         0\n"
+        let m1 = EnergyStatus.parse(capabilities: cap, custom: custom)
+        expect(m1.hasLowPower && !m1.hasPowerMode && m1.hasBattery, "M1 Pro: Low Power only")
+        expect(m1.battery == .low && m1.adapter == .automatic, "per-source modes read")
+        expect(m1.profile == .custom, "different modes = Custom")
+        expect(m1.arguments(for: .low, source: "-a") == ["-a", "lowpowermode", "1"], "Low Power arguments")
+        expect(m1.arguments(for: .high, source: "-a") == nil, "no High Power on this Mac")
+        // A Mac with High Power Mode.
+        let capHigh = "Capabilities for AC Power:\n powermode\n sleep\n"
+        let customHigh = "Battery Power:\n powermode 2\nAC Power:\n powermode 2\n"
+        let max = EnergyStatus.parse(capabilities: capHigh, custom: customHigh)
+        expect(max.supportsHighPower && max.profile == .cooling, "High Power read as Cooling")
+        expect(max.arguments(for: .automatic, source: "-c") == ["-c", "powermode", "0"], "powermode arguments")
+        // A desktop Mac with nothing.
+        let none = EnergyStatus.parse(capabilities: "Capabilities for AC Power:\n sleep\n", custom: "AC Power:\n sleep 1\n")
+        expect(!none.supportsLowPower && none.profile == nil, "no Energy Modes: nothing claimed")
+    }
+
+    static func testProfileSupport() {
+        let m1 = EnergyStatus(hasLowPower: true, hasPowerMode: false, battery: .automatic, adapter: .automatic, hasBattery: true)
+        expect(m1.supports(.quiet) && m1.supports(.balanced) && !m1.supports(.cooling), "Cooling hidden without High Power")
+        expect(m1.profile == .balanced, "automatic everywhere = Balanced")
+        let none = EnergyStatus()
+        expect(PerformanceProfile.allCases.allSatisfy { !none.supports($0) }, "nothing offered without Energy Modes")
+    }
+
+    static func testSensorDecoding() {
+        let float = SMCReader.Value(key: "Tp01", type: "flt ", bytes: Array(withUnsafeBytes(of: Float(51.5).bitPattern.littleEndian) { Array($0) }))
+        expect(float.number == 51.5, "Apple silicon float temperature")
+        let sp78 = SMCReader.Value(key: "TC0P", type: "sp78", bytes: [0x2D, 0x80])
+        expect(sp78.number == 45.5, "Intel sp78 temperature")
+        let fpe2 = SMCReader.Value(key: "F0Ac", type: "fpe2", bytes: [0x17, 0x70])
+        expect(fpe2.number == 1500, "Intel fpe2 fan speed")
+        expect(SMCReader.Value(key: "X", type: "ch8*", bytes: [1]).number == nil, "unknown types are ignored")
+        expect(!HardwareSensors.plausible(0) && !HardwareSensors.plausible(-1) && !HardwareSensors.plausible(200),
+               "placeholder temperatures are ignored")
+        expect(HardwareSensors.plausible(48), "real temperatures are kept")
+        expect(PerformanceCenter.rpm(0) == "Off" && PerformanceCenter.rpm(nil) == "—", "stopped fans show Off, unknown shows —")
     }
 }

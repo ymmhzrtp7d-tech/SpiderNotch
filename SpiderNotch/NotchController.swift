@@ -32,6 +32,9 @@ final class NotchController: NSObject {
     private var layout: StageLayout?
     private var sticker: Sticker?
     private var settings = SpiderSettings.current()
+    /// The island's glass and size settings, to notice when they change.
+    private var glass = GlassSettings.current()
+    private var islandSize = IslandSize.current()
     private let island = IslandController()
     /// The small always-visible marker on screens without a real notch.
     private let handle = NotchHandle()
@@ -86,6 +89,12 @@ final class NotchController: NSObject {
                            name: .spiderNotchStickerChanged, object: nil)
         center.addObserver(self, selector: #selector(demoRequested(_:)),
                            name: .spiderNotchDemo, object: nil)
+        center.addObserver(self, selector: #selector(appSwitcherRequested(_:)),
+                           name: .spiderNotchOpenAppSwitcher, object: nil)
+        center.addObserver(self, selector: #selector(settingsOpening(_:)),
+                           name: .spiderNotchOpenSettings, object: nil)
+        center.addObserver(self, selector: #selector(quickSettingsRequested(_:)),
+                           name: .spiderNotchOpenQuickSettings, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(screensDidChange(_:)),
                                                           name: NSWorkspace.didWakeNotification, object: nil)
 
@@ -102,9 +111,8 @@ final class NotchController: NSObject {
             self?.openMediaSource(session)
         }
         island.tabsAvailable = { [weak self] in
-            guard let self = self else { return false }
-            return self.cocoonEnabled && self.settings.nowPlaying && self.media.hasSomethingToShow
-                && self.media.currentSession != nil
+            guard let self = self else { return .none }
+            return IslandTabs(media: self.mediaAvailable, cocoon: self.cocoonEnabled, controls: true)
         }
         island.start()
 
@@ -135,6 +143,7 @@ final class NotchController: NSObject {
 
     /// Re-reads the settings and applies whatever changed.
     func reloadSettings() {
+        reloadIslandLook()
         let newSettings = SpiderSettings.current()
         guard newSettings != settings else { return }
         let old = settings
@@ -160,6 +169,24 @@ final class NotchController: NSObject {
         } else if newSettings.motionAndLooks != old.motionAndLooks
                     || newSettings.enabled != old.enabled || newSettings.virtualNotch != old.virtualNotch {
             rebuild() // size, speed, style, position, swing, on/off, pretend notch... changed
+        }
+    }
+
+    /// The glass or size settings changed: redraw the open island, and move the
+    /// character so it still hangs just below it.
+    private func reloadIslandLook() {
+        let newGlass = GlassSettings.current()
+        let newSize = IslandSize.current()
+        guard newGlass != glass || newSize != islandSize else { return }
+        glass = newGlass
+        islandSize = newSize
+        island.relayout()
+        if island.isOpen && island.mode != .apps && stage?.isOut == true {
+            let depth = island.depthBelowNotch
+            if depth != extraDrop {
+                extraDrop = depth
+                rebuild()
+            }
         }
     }
 
@@ -191,7 +218,7 @@ final class NotchController: NSObject {
             self.sticker = sticker
         }
 
-        let layout = StageLayout(geometry: geometry, settings: settings, sticker: sticker, extraDrop: extraDrop)
+        let layout = StageLayout(geometry: geometry, settings: settings.effectiveMotion, sticker: sticker, extraDrop: extraDrop)
         handle.update(geometry: geometry, visible: settings.enabled)
         self.geometry = geometry
         self.layout = layout
@@ -221,6 +248,7 @@ final class NotchController: NSObject {
         }
         stage.setFrameSize(layout.panelFrame.size)
         stage.configure(layout: layout, sticker: sticker, scale: geometry.backingScale)
+        stage.characterHidden = !settings.stickerVisible
 
         if wasOut {
             panel.orderFrontRegardless()
@@ -250,7 +278,7 @@ final class NotchController: NSObject {
 
         // Clicks may land on the character only while the cursor is right on it;
         // everywhere else they pass straight through to your apps.
-        setStickerClickable(isOut && stage.stickerContains(screenPoint: point))
+        setStickerClickable(isOut && settings.stickerVisible && stage.stickerContains(screenPoint: point))
 
         // Dragging files towards the notch opens the Cocoon with its drop zones.
         if fileDrags.isDraggingFiles && cocoonEnabled {
@@ -290,7 +318,7 @@ final class NotchController: NSObject {
         }
 
         // Bumping into the character gives it a push.
-        let onSpider = isOut && layout.stickerZone.contains(point)
+        let onSpider = isOut && settings.stickerVisible && layout.stickerZone.contains(point)
         if onSpider && !cursorWasOnSpider && Date().timeIntervalSince(lastPoke) > 0.3 {
             lastPoke = Date()
             stage.poke(deltaX: deltaX)
@@ -486,6 +514,31 @@ final class NotchController: NSObject {
         }
     }
 
+    /// Opens Quick Settings in the island (menu bar menu, or its tab).
+    func openQuickSettings() {
+        if layout == nil {
+            rebuild()
+        }
+        guard let geometry = geometry else { return }
+        cancelDrop()
+        cancelRetract()
+        if island.isOpen && island.mode == .apps {
+            island.close(returnFocus: false)
+            return
+        }
+        let depth = IslandController.nowPlayingDepth(geometry: geometry)
+        if stage?.isOut != true && extraDrop != depth {
+            extraDrop = depth
+            rebuild()
+        }
+        island.openControls(geometry: geometry)
+        NSApp.activate()
+        if let panel = panel, let stage = stage, !stage.isOut {
+            panel.orderFrontRegardless()
+            stage.drop()
+        }
+    }
+
     private func fileDragChanged(_ dragging: Bool) {
         if !dragging {
             cocoon.isDraggingFiles = false
@@ -557,6 +610,28 @@ final class NotchController: NSObject {
     @objc private func stickerDidChange(_ notification: Notification) {
         loadSticker()
         rebuild()
+    }
+
+    /// Quick Settings' "App Switcher" button.
+    @objc private func appSwitcherRequested(_ notification: Notification) {
+        guard island.isOpen, island.mode != .apps else { return }
+        cancelDrop()
+        cancelRetract()
+        island.switchToApps(previousApp: NSWorkspace.shared.frontmostApplication)
+        if stage?.isOut == true {
+            retractNow()
+        }
+    }
+
+    @objc private func quickSettingsRequested(_ notification: Notification) {
+        openQuickSettings()
+    }
+
+    /// Settings is opening from inside the island: get out of its way.
+    @objc private func settingsOpening(_ notification: Notification) {
+        if island.isOpen && island.mode == .controls {
+            island.close(returnFocus: false)
+        }
     }
 
     @objc private func demoRequested(_ notification: Notification) {

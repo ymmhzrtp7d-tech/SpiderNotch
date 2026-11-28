@@ -128,6 +128,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(cocoonItem)
         cocoonMenuItem = cocoonItem
 
+        let quickItem = NSMenuItem(title: "Quick Settings", action: #selector(openQuickSettings(_:)), keyEquivalent: "")
+        quickItem.target = self
+        quickItem.toolTip = "Character, glass, island size and performance, in the island"
+        menu.addItem(quickItem)
+
+        let performanceItem = NSMenuItem(title: "Performance Center…", action: #selector(openPerformance(_:)), keyEquivalent: "")
+        performanceItem.target = self
+        menu.addItem(performanceItem)
+
         menu.addItem(NSMenuItem.separator())
 
         let charactersItem = NSMenuItem(title: "Characters…", action: #selector(openCharacters(_:)), keyEquivalent: "")
@@ -188,6 +197,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(nanoseconds: 150_000_000)
             self?.notch?.openCocoon(explicit: true)
         }
+    }
+
+    @objc private func openQuickSettings(_ sender: Any?) {
+        // Let the menu finish closing first, so its click doesn't close the island.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            self?.notch?.openQuickSettings()
+        }
+    }
+
+    @objc private func openPerformance(_ sender: Any?) {
+        showSettings(section: "performance")
     }
 
     @objc private func openSettings(_ sender: Any?) {

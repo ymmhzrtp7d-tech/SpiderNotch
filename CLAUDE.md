@@ -34,6 +34,18 @@ Sparkle 2. The owner builds with **only the Command Line Tools** (no Xcode).
 6. Shell scripts must run on macOS's bash 3.2 (no `mapfile`, no `${x,,}`, guard
    empty arrays).
 7. Ask the owner before publishing a release, pushing, or anything outward-facing.
+8. **Hardware safety (Performance Center).** `HardwareSensors.swift` is
+   READ-ONLY: never add SMC write commands, never set fan speeds or modes, never
+   touch thermal management. Profiles only switch Apple's documented Energy
+   Modes through `/usr/bin/pmset` with fixed arguments (macOS asks for the
+   admin password). Show values the Mac doesn't report as unavailable, never
+   simulated. Don't offer controls the Mac doesn't support.
+9. **Readable glass.** The island's text is white. `GlassSettings.resolved()`
+   keeps a contrast floor so text stays readable at every setting (tested in
+   `testGlassReadability`). macOS's blur can't be faded (it stops blurring), so
+   the material stays at full opacity: blur is on/off.
+10. **Hiding the sticker never hides the island.** `stickerVisible` only hides
+    the character (`SpiderStageView.characterHidden`); hover logic is unchanged.
 
 ## Commands
 
@@ -59,12 +71,15 @@ Build errors go to `build.log` (full compiler output). Read it when a build fail
 | Animation | `StageLayout.swift` (pure math), `SpiderStageView.swift` (Core Animation) |
 | Characters | `CharacterLibrary.swift` + `Resources/Characters/Library.json` and PNG strips |
 | Stickers | `StickerStore.swift`, `StickerArt.swift`, `PhotoEditor.swift`, `PhotoSticker.swift`, `PhotoImporter.swift` |
-| Island | `IslandController.swift`, `IslandView.swift`, `IslandPanel.swift`, `AppSwitcherView.swift`, `RunningApps.swift`, `NowPlayingView.swift`, `NotchHandle.swift` (marker on screens without a notch) |
+| Island | `IslandController.swift` (+ `IslandMetrics`: sizes from `IslandSize`), `IslandView.swift` (modes, tabs, content scaling), `IslandPanel.swift`, `AppSwitcherView.swift`, `RunningApps.swift`, `NowPlayingView.swift`, `NotchHandle.swift` (marker on screens without a notch) |
+| Liquid Glass and island size | `IslandAppearance.swift` (`GlassSettings`, `ResolvedGlass`, `IslandSize`, presets; pure, tested), `IslandGlass.swift` (`IslandBackdropView`: blur, tint, contrast floor, reflection, rim, notch blend), `IslandSettings.swift` (Settings → Island & Glass, live preview) |
+| Quick Settings (island tab) | `QuickSettingsView.swift` (`QuickSettingsModel`, `QuickSettingsMetrics`) |
+| Performance Center | `HardwareSensors.swift` (read-only SMC, CPU, memory, `MacInfo`), `PerformanceProfiles.swift` (Energy Modes via `pmset`, parsing tested), `PerformanceCenter.swift` (live model; samples only while watched), `PerformanceSettings.swift` (dashboard) |
 | Cocoon (file hub) | `CocoonStore.swift` (bookmarks, Cocoon.json), `CocoonView.swift` (model + UI, drop zones), `CocoonActions.swift` (open, Quick Look, AirDrop, file picker), `CocoonSettings.swift`, `FileDragWatcher.swift` |
 | Update Center | `UpdateCenter.swift` (release info from GitHub, reminders), `UpdateAnnouncementPanel.swift` (corner card) |
 | Now Playing | `MediaCenter.swift` (merges sources), `MediaSources.swift`, `SystemNowPlaying.swift` + `MediaHelper/` (private MediaRemote via `/usr/bin/perl`), `ScriptRunner.swift`, `SystemVolume.swift` |
-| Settings window | `SettingsWindow.swift` (window, sidebar, General, `Alerts`), `SettingsSections.swift` (Characters, Stickers, Appearance, Now Playing), `AboutSections.swift` (Updates, About) |
-| Saved settings, app facts, links | `Preferences.swift` (`Preferences`, `SpiderSettings`, `LoginItem`, `AppInfo`) |
+| Settings window | `SettingsWindow.swift` (window, sidebar, General + Reset, `Alerts`), `SettingsSections.swift` (Characters, Stickers, Character Style, Now Playing), `IslandSettings.swift`, `PerformanceSettings.swift`, `AboutSections.swift` (Updates, About) |
+| Saved settings, app facts, links | `Preferences.swift` (`Preferences`, `SpiderSettings`, `LoginItem`, `AppInfo`; `customizationKeys` / `resetCustomization` = what Reset to Defaults touches) |
 | Updates | `Updater.swift` (Sparkle wrapper; compiles without Sparkle via `#if canImport(Sparkle)`) |
 | Tests | `Tests/SpiderNotchTests.swift` (Swift, no XCTest), `Tests/test_release_tools.py` |
 | Build & release | `scripts/common.sh` (shared build steps), `scripts/release.conf`, `scripts/fetch-sparkle.sh`, `Make Release.command`, `scripts/release_tools.py` |

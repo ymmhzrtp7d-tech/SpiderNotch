@@ -281,6 +281,9 @@ struct AppearanceSection: View {
     @AppStorage(Preferences.Key.webLength) private var webLength = Preferences.Default.webLength
     @AppStorage(Preferences.Key.border) private var border = BorderStyle.white
     @AppStorage(Preferences.Key.position) private var position = StickerPosition.center
+    @AppStorage(Preferences.Key.stickerVisible) private var stickerVisible = Preferences.Default.stickerVisible
+    @AppStorage(Preferences.Key.stickerAnimated) private var stickerAnimated = Preferences.Default.stickerAnimated
+    @AppStorage(Preferences.Key.stickerOffsetX) private var offsetX = Preferences.Default.stickerOffsetX
 
     var body: some View {
         Form {
@@ -289,13 +292,32 @@ struct AppearanceSection: View {
                     CharacterPreview(characterID: model.currentID, settings: SpiderSettings.current())
                         .frame(width: 330, height: 168)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Appearance").font(.title2.weight(.semibold))
+                        Text("Character Style").font(.title2.weight(.semibold))
                         Text("Changes apply to every character, straight away.")
                             .foregroundStyle(.secondary)
                         Button("Test on Notch") { model.tryOnNotch(model.currentID) }
                     }
                 }
                 .padding(.vertical, 4)
+            }
+
+            Section {
+                Toggle("Show sticker", isOn: $stickerVisible)
+                Toggle("Sticker animation", isOn: $stickerAnimated)
+                    .disabled(!stickerVisible)
+                HStack {
+                    Text("Choose a character or your own photo")
+                    Spacer()
+                    Button("Characters…") { UserDefaults.standard.set("library", forKey: Preferences.Key.settingsSection) }
+                    Button("My Stickers…") { UserDefaults.standard.set("stickers", forKey: Preferences.Key.settingsSection) }
+                }
+            } header: {
+                Text("Sticker")
+            } footer: {
+                Text(stickerVisible
+                     ? "With animation off, the character appears and stays still: no swinging, floating or blinking."
+                     : "The character is hidden. The island, Cocoon, AirDrop, Now Playing and Quick Settings all keep working when you hover the notch.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Size and speed") {
@@ -348,7 +370,10 @@ struct AppearanceSection: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                Text("Position: hang from the middle of the notch, or near its left or right corner.")
+                Slider(value: $offsetX, in: -120...120, step: 2) { Text("Fine-tune") }
+                    minimumValueLabel: { Image(systemName: "arrow.left") }
+                    maximumValueLabel: { Image(systemName: "arrow.right") }
+                Text("Position: hang from the middle of the notch, or near its left or right corner. Fine-tune moves it a little further left or right.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

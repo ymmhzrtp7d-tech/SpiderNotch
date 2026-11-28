@@ -45,6 +45,35 @@ enum Preferences {
         static let updateLastSeenVersion = "updateLastSeenVersion"
         static let updateAnnouncedVersion = "updateAnnouncedVersion"
 
+        // Sticker visibility and motion (1.5)
+        static let stickerVisible = "stickerVisible"
+        static let stickerAnimated = "stickerAnimated"
+        static let stickerOffsetX = "stickerOffsetX"
+
+        // Liquid Glass island appearance (1.5)
+        static let glassTransparency = "glassTransparency"
+        static let glassTint = "glassTint"
+        static let glassIntensity = "glassIntensity"
+        static let glassBlur = "glassBlur"
+        static let glassOpacity = "glassOpacity"
+        static let glassWhiteTint = "glassWhiteTint"
+        static let glassBorder = "glassBorder"
+        static let glassReflection = "glassReflection"
+        static let glassShadow = "glassShadow"
+        static let glassCornerRadius = "glassCornerRadius"
+
+        // Island size (1.5)
+        static let islandPreset = "islandPreset"
+        static let islandScale = "islandScale"
+        static let islandWidth = "islandWidth"
+        static let islandHeight = "islandHeight"
+        static let islandAnimationSpeed = "islandAnimationSpeed"
+        static let islandExpansion = "islandExpansion"
+
+        // Performance Center (1.5)
+        static let performanceInIsland = "performanceInIsland"
+        static let temperatureUnit = "temperatureUnit"
+
         // Which part of the Settings window was open last.
         static let settingsSection = "settingsSection"
         static let libraryCategory = "libraryCategory"
@@ -70,6 +99,11 @@ enum Preferences {
         static let cocoonRecentHours: Double = 24
         static let cocoonShowDownloads = false
         static let updateNotify = true
+        static let stickerVisible = true
+        static let stickerAnimated = true
+        static let stickerOffsetX: Double = 0
+        static let performanceInIsland = true
+        static let temperatureUnit = "celsius"
     }
 
     static func registerDefaults() {
@@ -93,9 +127,31 @@ enum Preferences {
             Key.cocoonRecentHours: Default.cocoonRecentHours,
             Key.cocoonShowDownloads: Default.cocoonShowDownloads,
             Key.updateNotify: Default.updateNotify,
+            Key.stickerVisible: Default.stickerVisible,
+            Key.stickerAnimated: Default.stickerAnimated,
+            Key.stickerOffsetX: Default.stickerOffsetX,
+            Key.performanceInIsland: Default.performanceInIsland,
+            Key.temperatureUnit: Default.temperatureUnit,
             Key.settingsSection: "library",
             Key.libraryCategory: "all",
-        ])
+        ].merging(GlassSettings.defaultValues) { a, _ in a }
+         .merging(IslandSize.defaultValues) { a, _ in a })
+    }
+
+    /// The keys "Reset Customization" puts back to their defaults: the character's
+    /// look and motion, the island's glass and size, and Performance Center choices.
+    /// Never your stickers, your Cocoon files or anything else you made.
+    static let customizationKeys: [String] = [
+        Key.stickerSize, Key.webLength, Key.swing, Key.bounce, Key.animationSpeed, Key.entrance,
+        Key.floatAmount, Key.border, Key.position, Key.stickerVisible, Key.stickerAnimated, Key.stickerOffsetX,
+        Key.performanceInIsland, Key.temperatureUnit,
+    ] + GlassSettings.keys + IslandSize.keys
+
+    /// Puts the customization settings back to their defaults (see `customizationKeys`).
+    static func resetCustomization(_ defaults: UserDefaults = .standard) {
+        for key in customizationKeys {
+            defaults.removeObject(forKey: key)
+        }
     }
 }
 
@@ -170,6 +226,12 @@ struct SpiderSettings: Equatable {
     var position: StickerPosition
     var characterID: String
     var nowPlaying: Bool
+    /// Show the character at all (the island works either way).
+    var stickerVisible: Bool = true
+    /// Swing, bounce, float and blink. Off: the character just appears and stays still.
+    var animated: Bool = true
+    /// Fine-tunes where the character hangs, in points (negative = left).
+    var offsetX: CGFloat = 0
 
     static func current() -> SpiderSettings {
         let defaults = UserDefaults.standard
@@ -186,8 +248,21 @@ struct SpiderSettings: Equatable {
             border: BorderStyle(rawValue: defaults.string(forKey: Preferences.Key.border) ?? "") ?? .white,
             position: StickerPosition(rawValue: defaults.string(forKey: Preferences.Key.position) ?? "") ?? .center,
             characterID: defaults.string(forKey: Preferences.Key.characterID) ?? Preferences.Default.characterID,
-            nowPlaying: defaults.bool(forKey: Preferences.Key.nowPlaying)
+            nowPlaying: defaults.bool(forKey: Preferences.Key.nowPlaying),
+            stickerVisible: defaults.object(forKey: Preferences.Key.stickerVisible) as? Bool ?? true,
+            animated: defaults.object(forKey: Preferences.Key.stickerAnimated) as? Bool ?? true,
+            offsetX: clamp(defaults.double(forKey: Preferences.Key.stickerOffsetX), -160, 160)
         )
+    }
+
+    /// What the stage actually uses: with animation off, nothing swings, bounces or floats.
+    var effectiveMotion: SpiderSettings {
+        guard !animated else { return self }
+        var copy = self
+        copy.swing = 0
+        copy.bounce = 0
+        copy.floatAmount = 0
+        return copy
     }
 
     /// The same settings with nothing that affects how the character looks or moves.

@@ -33,6 +33,10 @@
 - **Cocoon file hub**: hovering always opens the island, even when nothing is playing. Drag files onto the notch to keep, pin or AirDrop them; open, preview, reveal or copy them from the island.
 - **Click it** and an island springs out of the notch with all your open apps. Click one to switch (or use ← → and Return).
 - **Now Playing**: while music or a video plays (Music, Spotify, Safari, Chrome, YouTube, and any app that reports to macOS), hovering shows the artwork, title, a seek bar, play/pause, next/previous and volume. Click the title to jump to the exact tab or track.
+- **Liquid Glass island**: a glass surface with macOS's live blur, reflection and rim light. Choose transparency, glass colour, intensity and more, with a live preview. Resize it with presets (Minimal to Extra Large) or your own scale, width and height.
+- **Sticker controls**: show or hide the character (the island keeps working), turn its animation off, fine-tune its position.
+- **Mac Performance Center**: live CPU and memory use, CPU and GPU temperatures, fan speeds and the thermal state, with charts. Performance profiles (Quiet, Balanced, Cooling, Custom) use Apple's own Energy Modes; fans always stay under macOS's automatic control.
+- **Quick Settings** right in the island: character on/off, glass, size, performance and the app switcher.
 - **Works without a notch** too: external displays get a small pretend notch.
 - **Updates itself**: checks GitHub once a day, shows what's new, installs with one click. Your settings and stickers are kept.
 - **Private**: no account, no ads, no analytics. Photos never leave your Mac. See [PRIVACY.md](PRIVACY.md).
@@ -71,9 +75,12 @@ Choose **Quit SpiderNotch** from the spider menu and drag SpiderNotch from Appli
 | Play music or a video, then hover | The Now Playing island. Several things playing? Click the small app icons |
 | Spider menu → **Characters…** | Pick an animal (double-click, or *Use This Character*) |
 | Spider menu → **My Stickers…** | Make a sticker from a photo (Photos, Desktop, Downloads, or drop one in) |
-| **Settings → Appearance** | Size, speed, entrance (thread, peek, pop), floating, swing, border, position |
+| **Settings → Character Style** | Show/hide the character, animation on/off, size, speed, entrance (thread, peek, pop), floating, swing, border, position |
+| **Settings → Island & Glass** | Liquid Glass look (transparency, colour, intensity, blur, opacity, tint, border, reflection, shadow, corners) and island size, with a live preview |
+| **Settings → Performance** | Temperatures, fans, CPU, memory, thermal state; performance profiles and Restore Automatic |
+| Slider tab beside the notch, or spider menu → **Quick Settings** | The most-used settings, in the island |
 | **Settings → Now Playing** | Turn it on/off, see what it can see, allow Music, Spotify and browsers |
-| **Settings → General** | Enable, launch at login, show on screens without a notch |
+| **Settings → General** | Enable, launch at login, show on screens without a notch, Reset to Defaults |
 | **Settings → Updates / About** | Check for updates, version, links, bug reports |
 
 The first time you control Music or Spotify, or jump to a browser tab, macOS asks *"SpiderNotch wants to control …"*: click **Allow**.

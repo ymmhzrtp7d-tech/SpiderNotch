@@ -29,8 +29,8 @@ final class IslandController: NSObject {
     var onClickOutsideIsland: (@MainActor (NSPoint) -> Void)?
     /// You clicked the song or video: open where it's playing.
     var onOpenMediaSource: (@MainActor (MediaSession) -> Void)?
-    /// Whether to show the Now Playing ⟷ Cocoon tabs beside the notch.
-    var tabsAvailable: (@MainActor () -> Bool)?
+    /// Which tabs to show beside the notch (Now Playing, Cocoon, Quick Settings).
+    var tabsAvailable: (@MainActor () -> IslandTabs)?
 
     /// True while the island must stay open even if the cursor wanders off
     /// (dragging a slider, dragging files, or the Cocoon is pinned open).
@@ -41,12 +41,18 @@ final class IslandController: NSObject {
             let cocoon = CocoonModel.shared
             return cocoon.pinnedOpen || cocoon.stayUntilClickOutside || cocoon.isDraggingFiles || cocoon.draggingID != nil
         }
+        if mode == .controls {
+            return QuickSettingsModel.shared.isInteracting || QuickSettingsModel.shared.isWaitingForSystem
+        }
         return false
     }
 
     /// You clicked inside the Cocoon: it waits longer before closing by itself.
     var isEngaged: Bool {
-        isOpen && mode == .files && CocoonModel.shared.engaged
+        guard isOpen else { return false }
+        if mode == .files { return CocoonModel.shared.engaged }
+        if mode == .controls { return QuickSettingsModel.shared.engaged }
+        return false
     }
 
     private let apps = RunningApps()
@@ -128,15 +134,47 @@ final class IslandController: NSObject {
     /// The window is big enough for every mode, so the island can switch
     /// between them without its window moving.
     private func hoverMetrics(for mode: IslandMode, geometry: NotchGeometry) -> IslandMetrics {
-        let sizes = [IslandMetrics.appsContentSize(appCount: apps.apps.count), NowPlayingMetrics.contentSize, CocoonMetrics.contentSize]
+        let sizes = [IslandMetrics.appsContentSize(appCount: apps.apps.count), NowPlayingMetrics.contentSize,
+                     CocoonMetrics.contentSize, QuickSettingsMetrics.contentSize]
         var room = CGSize.zero
         for size in sizes {
             let frame = IslandMetrics(geometry: geometry, contentSize: size).panelFrame.size
             room.width = max(room.width, frame.width)
             room.height = max(room.height, frame.height)
         }
-        let content = mode == .files ? CocoonMetrics.contentSize : NowPlayingMetrics.contentSize
+        let content: CGSize
+        switch mode {
+        case .files: content = CocoonMetrics.contentSize
+        case .controls: content = QuickSettingsMetrics.contentSize
+        default: content = NowPlayingMetrics.contentSize
+        }
         return IslandMetrics(geometry: geometry, contentSize: content, minimumPanelSize: room)
+    }
+
+    /// Opens Quick Settings (or switches to it).
+    func openControls(geometry: NotchGeometry) {
+        if isOpen {
+            if mode == .apps { return }
+            switchHover(to: .controls)
+        } else {
+            openHover(.controls, geometry: geometry)
+        }
+        QuickSettingsModel.shared.engaged = true
+    }
+
+    /// The size or glass settings changed: resize and redraw the open island.
+    func relayout() {
+        guard isOpen, !isClosing, let geometry = geometry, let view = islandView else { return }
+        let newMetrics: IslandMetrics
+        if mode == .apps {
+            newMetrics = IslandMetrics(geometry: geometry, contentSize: IslandMetrics.appsContentSize(appCount: apps.apps.count))
+        } else {
+            newMetrics = hoverMetrics(for: mode, geometry: geometry)
+        }
+        metrics = newMetrics
+        panel?.setFrame(newMetrics.panelFrame, display: false)
+        view.frame = NSRect(origin: .zero, size: newMetrics.panelFrame.size)
+        view.relayout(with: newMetrics)
     }
 
     private func openHover(_ mode: IslandMode, geometry: NotchGeometry) {
@@ -167,7 +205,7 @@ final class IslandController: NSObject {
     /// Re-checks whether the Now Playing ⟷ Cocoon tabs should show.
     func refreshTabs() {
         guard isOpen, !isClosing, mode != .apps, let view = islandView, let metrics = metrics else { return }
-        view.setTabs(visible: tabsAvailable?() ?? false, metrics: metrics)
+        view.setTabs(tabsAvailable?() ?? .none, metrics: metrics)
     }
 
     /// From Now Playing or the Cocoon to the app switcher (you clicked the character).
@@ -183,7 +221,7 @@ final class IslandController: NSObject {
         isInteracting = false
         metrics = newMetrics
         panel?.setFrame(newMetrics.panelFrame, display: false)
-        view.setTabs(visible: false, metrics: newMetrics)
+        view.setTabs(.none, metrics: newMetrics)
         view.switchMode(to: .apps, metrics: newMetrics)
         NSApp.activate()
         panel?.makeKey()
@@ -252,7 +290,7 @@ final class IslandController: NSObject {
         islandPanel.orderFrontRegardless()
         view.expand(with: newMetrics, mode: mode)
         if mode != .apps {
-            view.setTabs(visible: tabsAvailable?() ?? false, metrics: newMetrics)
+            view.setTabs(tabsAvailable?() ?? .none, metrics: newMetrics)
         }
         installClickMonitors()
     }
@@ -444,19 +482,27 @@ final class IslandController: NSObject {
     }
 }
 
-/// Sizes and positions for the island, worked out from the notch.
+/// Sizes and positions for the island, worked out from the notch and the
+/// island size settings (IslandSize). Pure math, covered by the tests.
 struct IslandMetrics {
     /// Where the island's window goes (screen coordinates).
     let panelFrame: NSRect
     /// The notch, the fully open island and its content (window coordinates).
     let notchRect: NSRect
     let islandRect: NSRect
+    /// Where the content goes (already scaled).
     let contentRect: NSRect
+    /// The content's own, unscaled size. contentRect is this × `scale`.
+    let contentSize: CGSize
+    /// How much the content is scaled (after fitting on the screen).
+    let scale: CGFloat
 
     private static let shadowRoom: CGFloat = 28
     private static let sidePadding: CGFloat = 18
     private static let gapBelowNotch: CGFloat = 8
     private static let bottomPadding: CGFloat = 12
+    /// The tabs beside the notch need this much island on each side of it.
+    private static let tabRoom: CGFloat = 64
 
     /// The app switcher's content size for this many apps.
     static func appsContentSize(appCount: Int) -> CGSize {
@@ -466,13 +512,36 @@ struct IslandMetrics {
 
     /// - Parameter minimumPanelSize: make the window at least this big (so the
     ///   island can change size without moving its window).
-    init(geometry: NotchGeometry, contentSize: CGSize, minimumPanelSize: CGSize = .zero) {
+    init(geometry: NotchGeometry, contentSize: CGSize, minimumPanelSize: CGSize = .zero,
+         size: IslandSize = IslandSize.current()) {
         let notch = geometry.notchRect
         let screen = geometry.screenFrame
-        let maxWidth = min(screen.width - 80, 920)
-        let minWidth = min(max(notch.width + 140, 340), maxWidth)
-        let islandWidth = min(max(contentSize.width + IslandMetrics.sidePadding * 2, minWidth), maxWidth)
-        let islandHeight = notch.height + IslandMetrics.gapBelowNotch + contentSize.height + IslandMetrics.bottomPadding
+        // Never wider than the screen (minus a margin), never deeper than ~45% of it.
+        let maxWidth = min(screen.width - 80, 1100)
+        let maxHeight = max(screen.height * 0.45, notch.height + 120)
+        let sidePad = IslandMetrics.sidePadding * CGFloat(0.35 + size.width * 0.65) + CGFloat(max(size.width - 1, 0)) * 40
+        let verticalFactor = CGFloat(0.4 + size.height * 0.6)
+        let gap = IslandMetrics.gapBelowNotch * verticalFactor
+        let bottom = IslandMetrics.bottomPadding * verticalFactor + CGFloat(max(size.height - 1, 0)) * 26
+
+        // Scale down if needed so everything fits on this screen. Content that's
+        // wider than any screen (a long app switcher row) keeps its size and
+        // scrolls sideways instead, as it always has.
+        var scale = CGFloat(size.scale)
+        let roomForContent = maxWidth - sidePad * 2
+        if contentSize.width <= roomForContent && contentSize.width * scale > roomForContent {
+            scale = roomForContent / contentSize.width
+        }
+        let wantedHeight = notch.height + gap + contentSize.height * scale + bottom
+        if wantedHeight > maxHeight {
+            scale *= max((maxHeight - notch.height - gap - bottom) / max(contentSize.height * scale, 1), 0.5)
+        }
+        let visibleWidth = min(contentSize.width * scale, roomForContent)
+        let scaled = CGSize(width: visibleWidth.rounded(.down), height: (contentSize.height * scale).rounded())
+
+        let minWidth = min(notch.width + IslandMetrics.tabRoom * 2, maxWidth)
+        let islandWidth = min(max(scaled.width + sidePad * 2, minWidth), maxWidth).rounded()
+        let islandHeight = (notch.height + gap + scaled.height + bottom).rounded()
 
         let room = IslandMetrics.shadowRoom
         let panelWidth = max((islandWidth + room * 2).rounded(.up), minimumPanelSize.width)
@@ -486,14 +555,20 @@ struct IslandMetrics {
                            y: panelHeight - notch.height,
                            width: notch.width,
                            height: notch.height)
-        islandRect = NSRect(x: centerX - islandWidth / 2,
+        // Keep the island on screen even when the notch is near an edge.
+        var islandX = centerX - islandWidth / 2
+        islandX = min(max(islandX, 0), panelWidth - islandWidth)
+        islandRect = NSRect(x: islandX,
                             y: panelHeight - islandHeight,
                             width: islandWidth,
                             height: islandHeight)
-        contentRect = NSRect(x: islandRect.minX + IslandMetrics.sidePadding,
-                             y: islandRect.minY + IslandMetrics.bottomPadding,
-                             width: islandWidth - IslandMetrics.sidePadding * 2,
-                             height: contentSize.height)
+        contentRect = NSRect(x: (islandRect.midX - scaled.width / 2).rounded(),
+                             y: islandRect.minY + bottom,
+                             width: scaled.width,
+                             height: scaled.height)
+        // The unscaled size of the part that shows (narrower than the content when it scrolls).
+        self.contentSize = CGSize(width: scaled.width / scale, height: contentSize.height)
+        self.scale = scale
     }
 
     /// The open island in screen coordinates (to tell if a click was outside it).

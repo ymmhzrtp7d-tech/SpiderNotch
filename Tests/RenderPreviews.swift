@@ -60,6 +60,39 @@ enum RenderPreviews {
             render(CocoonSection().frame(width: 704, height: 700), size: CGSize(width: 704, height: 700),
                    to: out.appendingPathComponent("cocoon-settings-\(name).png"), appearance: appearance)
         }
+        renderCustomization(to: out)
+    }
+
+    /// 1.5: Quick Settings, Island & Glass, Performance Center, and glass variations.
+    static func renderCustomization(to out: URL) {
+        PerformanceCenter.shared.startWatching()
+        RunLoop.current.run(until: Date().addingTimeInterval(2.5)) // two samples, so CPU % shows
+        QuickSettingsModel.shared.willAppear()
+        render(island(QuickSettingsView(model: QuickSettingsModel.shared)), size: CGSize(width: 640, height: 230),
+               to: out.appendingPathComponent("quick-settings.png"))
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            render(IslandSection(model: SettingsModel()).frame(width: 704, height: 1500), size: CGSize(width: 704, height: 1500),
+                   to: out.appendingPathComponent("island-settings-\(name).png"), appearance: appearance)
+            render(PerformanceSection().frame(width: 704, height: 1250), size: CGSize(width: 704, height: 1250),
+                   to: out.appendingPathComponent("performance-\(name).png"), appearance: appearance)
+        }
+        let looks: [(String, GlassSettings)] = [
+            ("glass-default", GlassSettings()),
+            ("glass-clear", GlassSettings(transparency: .clear, tint: .neutral, intensity: 0.8, blur: 0.35, opacity: 0.12)),
+            ("glass-white", GlassSettings(transparency: .frosted, tint: .white, intensity: 1, blur: 1, opacity: 0.45, whiteTint: 0.5, border: 0.9, reflection: 0.9)),
+            ("glass-solid", GlassSettings(transparency: .solid, blur: 0, opacity: 1)),
+        ]
+        for (name, glass) in looks {
+            for preset in [IslandPreset.minimal, .balanced, .extraLarge] where name == "glass-default" || preset == .balanced {
+                let v = preset.values!
+                let size = IslandSize(preset: preset, scale: v.scale, width: v.width, height: v.height)
+                let suffix = name == "glass-default" ? "-\(preset.rawValue)" : ""
+                render(IslandLivePreview(glass: glass, size: size).frame(width: 660, height: 220).padding(10),
+                       size: CGSize(width: 680, height: 240), to: out.appendingPathComponent("\(name)\(suffix).png"))
+            }
+        }
+        QuickSettingsModel.shared.didDisappear()
+        PerformanceCenter.shared.stopWatching()
     }
 
     /// The black island around the content, like at the notch.
