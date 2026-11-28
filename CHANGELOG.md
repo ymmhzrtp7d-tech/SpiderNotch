@@ -9,6 +9,20 @@ the release notes and as the "What's new" text in the update window.
 
 ## Unreleased
 
+## 1.6.0 (28 November 2026)
+
+- **Set the fan speed yourself.** Settings → Performance → Fans now has an
+  Automatic / Manual switch and a fan speed slider (from each fan's minimum to
+  its maximum). It needs a small fan helper that you install once with your
+  administrator password, and can remove any time.
+- **Built-in safety.** Fans never go below their minimum or above their
+  maximum. Control goes back to macOS by itself if the CPU reaches 95 °C, if
+  macOS reports the Mac is hot (then manual control waits 2 minutes), if
+  SpiderNotch quits, crashes or stops responding, or if temperatures can't be
+  read. **Restore Automatic Fans** works any time.
+- Works on Apple silicon (M1 to M5) and Intel Macs with fans. If a Mac doesn't
+  accept manual fan control, the fans stay automatic and SpiderNotch says so.
+
 ## 1.5.0 (28 November 2026)
 
 - **Liquid Glass island.** The island is now a glass surface that blurs what's

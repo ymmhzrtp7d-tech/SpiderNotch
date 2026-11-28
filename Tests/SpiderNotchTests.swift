@@ -52,6 +52,10 @@ enum TestRunner {
         ("Energy Modes are read correctly from pmset", testEnergyModeParsing),
         ("Profiles only offer what the Mac supports", testProfileSupport),
         ("Sensor values are decoded, junk is ignored", testSensorDecoding),
+        ("Fan helper requests are strict", testFanRequests),
+        ("Fan speeds always stay between minimum and maximum", testFanTargets),
+        ("Fans go back to automatic when it's unsafe", testFanSafety),
+        ("The fan helper can only write fan keys", testFanWriteAllowList),
     ]
 
     static func main() {
@@ -529,5 +533,52 @@ enum TestRunner {
                "placeholder temperatures are ignored")
         expect(HardwareSensors.plausible(48), "real temperatures are kept")
         expect(PerformanceCenter.rpm(0) == "Off" && PerformanceCenter.rpm(nil) == "—", "stopped fans show Off, unknown shows —")
+    }
+
+    // MARK: - 1.6: manual fan control
+
+    static func testFanRequests() {
+        expect(FanProtocol.Request(line: "percent 40\n") == .percent(40), "percent parsed")
+        expect(FanProtocol.Request(line: "percent 101") == nil, "over 100% refused")
+        expect(FanProtocol.Request(line: "percent -5") == nil, "negative refused")
+        expect(FanProtocol.Request(line: "percent 1e3") == nil, "junk number refused")
+        expect(FanProtocol.Request(line: "write F0Md 1") == nil, "no raw SMC access through the socket")
+        expect(FanProtocol.Request(line: "auto") == .auto && FanProtocol.Request(line: "ping") == .ping, "auto and ping")
+        let status = FanProtocol.Status(manual: true, percent: 35, tripped: false,
+                                        fans: [.init(id: 0, rpm: 2100, minRPM: 1499, maxRPM: 4296),
+                                               .init(id: 1, rpm: 2200, minRPM: 1499, maxRPM: 4744)])
+        expect(FanProtocol.Status.parse(status.line) == status, "status survives the trip over the socket")
+        expect(FanProtocol.Status.parse("error nope") == nil, "errors aren't statuses")
+    }
+
+    static func testFanTargets() {
+        expect(FanSafety.target(percent: 0, minRPM: 1499, maxRPM: 4296) == 1499, "0% = the fan's minimum")
+        expect(FanSafety.target(percent: 100, minRPM: 1499, maxRPM: 4744) == 4744, "100% = the fan's maximum")
+        expect(FanSafety.target(percent: 250, minRPM: 1499, maxRPM: 4296) == 4296, "never above maximum")
+        expect(FanSafety.target(percent: -40, minRPM: 1499, maxRPM: 4296) == 1499, "never below minimum")
+        expect(FanSafety.target(percent: 50, minRPM: 2000, maxRPM: 1000) == 2000, "broken limits never go below the minimum")
+    }
+
+    static func testFanSafety() {
+        expect(FanSafety.mustRestore(hottest: 60, thermal: .nominal, sinceHeartbeat: 2, sensorFailures: 0) == nil, "normal: keep manual")
+        expect(FanSafety.mustRestore(hottest: 96, thermal: .nominal, sinceHeartbeat: 2, sensorFailures: 0) != nil, "hot CPU: automatic")
+        expect(FanSafety.mustRestore(hottest: 60, thermal: .serious, sinceHeartbeat: 2, sensorFailures: 0) != nil, "macOS says hot: automatic")
+        expect(FanSafety.mustRestore(hottest: 60, thermal: .nominal, sinceHeartbeat: 20, sensorFailures: 0) != nil, "app gone: automatic")
+        expect(FanSafety.mustRestore(hottest: nil, thermal: .nominal, sinceHeartbeat: 2, sensorFailures: 5) != nil, "blind: automatic")
+        expect(FanSafety.heartbeatInterval * 3 < FanSafety.heartbeatTimeout, "pings come well within the timeout")
+    }
+
+    static func testFanWriteAllowList() {
+        for key in ["Ftst", "F0Md", "F1Md", "F0md", "F0Tg", "F1Tg"] {
+            expect(SMCFan.allowedToWrite(key), "\(key) may be written")
+        }
+        for key in ["F0Mn", "F0Mx", "F0Ac", "FNum", "TC0P", "Tp01", "MSAL", "CHWA", "B0AC", "FxMd", "F0Mdx", "", "Ft"] {
+            expect(!SMCFan.allowedToWrite(key), "\(key) may never be written")
+        }
+        expect(SMCFan.encode(1, type: "ui8 ", size: 1) == [1], "mode byte")
+        expect(SMCFan.encode(1500, type: "fpe2", size: 2) == [0x17, 0x70], "Intel fpe2 speed")
+        let float = SMCFan.encode(2500, type: "flt ", size: 4)!
+        expect(SMCReader.Value(key: "F0Tg", type: "flt ", bytes: float).number == 2500, "Apple silicon float speed round-trips")
+        expect(SMCFan.encode(1, type: "ch8*", size: 1) == nil, "unknown formats are never written")
     }
 }

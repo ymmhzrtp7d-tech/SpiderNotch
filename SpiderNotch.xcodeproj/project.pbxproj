@@ -15,6 +15,8 @@
 		F401D79D9B96FB45793C2F24 /* CocoonSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3F7E90059F3C6C92CBE4D9A /* CocoonSettings.swift */; };
 		6A7BC3E066A5836782B0D636 /* CocoonStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B1F2E6B8071489DEDCFC241 /* CocoonStore.swift */; };
 		102755DF20AF1DF1F747E32F /* CocoonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7D5D6C9D751A512FE17D826 /* CocoonView.swift */; };
+		0E6A647CF91C6AF5CBC1318F /* FanControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1374123ABDEB195D9ACBCC61 /* FanControl.swift */; };
+		1D11580B21C6368E050BEB15 /* FanProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40912B72834026B6822143D5 /* FanProtocol.swift */; };
 		20C58C7C4A5F4A45BA809736 /* FileDragWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47BCAB6A23AE2B908FCE5FAB /* FileDragWatcher.swift */; };
 		AAEF65478D7356DCC6F71D9F /* HardwareSensors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 851D06AAE27BC598211B9272 /* HardwareSensors.swift */; };
 		A86CBCDA74F9A1720D5DDBC4 /* IslandAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAAE7E2EA2FAFA0C146BFEF5 /* IslandAppearance.swift */; };
@@ -74,6 +76,8 @@
 		F3F7E90059F3C6C92CBE4D9A /* CocoonSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoonSettings.swift; sourceTree = "<group>"; };
 		0B1F2E6B8071489DEDCFC241 /* CocoonStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoonStore.swift; sourceTree = "<group>"; };
 		F7D5D6C9D751A512FE17D826 /* CocoonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CocoonView.swift; sourceTree = "<group>"; };
+		1374123ABDEB195D9ACBCC61 /* FanControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControl.swift; sourceTree = "<group>"; };
+		40912B72834026B6822143D5 /* FanProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanProtocol.swift; sourceTree = "<group>"; };
 		47BCAB6A23AE2B908FCE5FAB /* FileDragWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDragWatcher.swift; sourceTree = "<group>"; };
 		851D06AAE27BC598211B9272 /* HardwareSensors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareSensors.swift; sourceTree = "<group>"; };
 		FAAE7E2EA2FAFA0C146BFEF5 /* IslandAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandAppearance.swift; sourceTree = "<group>"; };
@@ -154,6 +158,8 @@
 				F3F7E90059F3C6C92CBE4D9A /* CocoonSettings.swift */,
 				0B1F2E6B8071489DEDCFC241 /* CocoonStore.swift */,
 				F7D5D6C9D751A512FE17D826 /* CocoonView.swift */,
+				1374123ABDEB195D9ACBCC61 /* FanControl.swift */,
+				40912B72834026B6822143D5 /* FanProtocol.swift */,
 				47BCAB6A23AE2B908FCE5FAB /* FileDragWatcher.swift */,
 				851D06AAE27BC598211B9272 /* HardwareSensors.swift */,
 				FAAE7E2EA2FAFA0C146BFEF5 /* IslandAppearance.swift */,
@@ -322,6 +328,8 @@
 				F401D79D9B96FB45793C2F24 /* CocoonSettings.swift in Sources */,
 				6A7BC3E066A5836782B0D636 /* CocoonStore.swift in Sources */,
 				102755DF20AF1DF1F747E32F /* CocoonView.swift in Sources */,
+				0E6A647CF91C6AF5CBC1318F /* FanControl.swift in Sources */,
+				1D11580B21C6368E050BEB15 /* FanProtocol.swift in Sources */,
 				20C58C7C4A5F4A45BA809736 /* FileDragWatcher.swift in Sources */,
 				AAEF65478D7356DCC6F71D9F /* HardwareSensors.swift in Sources */,
 				A86CBCDA74F9A1720D5DDBC4 /* IslandAppearance.swift in Sources */,
@@ -430,7 +438,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huang.SpiderNotch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -455,7 +463,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huang.SpiderNotch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;

@@ -187,6 +187,7 @@ build_app() {
            "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
   fi
   build_media_helper "${built_archs[@]}"
+  build_fan_helper "${built_archs[@]}"
   # Remove download "quarantine" tags and Finder extras: they stop code signing.
   xattr -cr "$APP" 2>> "$LOG"
 }
@@ -211,12 +212,48 @@ build_media_helper() {
   fi
 }
 
+# build_fan_helper ARCH…: the optional manual fan control helper
+# (SpiderNotch/FanHelper). It's only installed on a Mac if the user chooses
+# "Install Fan Helper…" in Settings → Performance.
+build_fan_helper() {
+  step "Building the fan helper…"
+  local helpers="$APP/Contents/Helpers"
+  local out="$helpers/SpiderNotchFanHelper"
+  local slices=()
+  local arch
+  mkdir -p "$helpers"
+  for arch in "$@"; do
+    if xcrun swiftc -O -swift-version 5 -suppress-warnings \
+         -target "$arch-apple-macos$MIN_MACOS" -sdk "$SDK" \
+         -o "$BUILD_DIR/slices/fanhelper-$arch" \
+         "$SOURCE_DIR"/FanHelper/*.swift "$SOURCE_DIR/FanProtocol.swift" "$SOURCE_DIR/HardwareSensors.swift" >> "$LOG" 2>&1; then
+      slices+=("$BUILD_DIR/slices/fanhelper-$arch")
+    fi
+  done
+  if [ "${#slices[@]}" -eq "$#" ]; then
+    lipo -create "${slices[@]}" -output "$out" >> "$LOG" 2>&1 || fail "Couldn't combine the fan helper."
+  else
+    rm -rf "$helpers"
+    note "The fan helper didn't build (details in build.log). Everything else works; manual fan control won't be offered."
+  fi
+}
+
 # sign_app IDENTITY: "-" signs for your own Mac; a "Developer ID Application"
 # identity signs it so it can be notarized by Apple for other people.
 sign_app() {
   local entitlements="$SOURCE_DIR/SpiderNotch.entitlements"
   local helper="$APP/Contents/Frameworks/SpiderNotchMedia.dylib"
   sign_sparkle "$1"
+  local fanhelper="$APP/Contents/Helpers/SpiderNotchFanHelper"
+  if [ -f "$fanhelper" ]; then
+    if [ "$1" = "-" ]; then
+      codesign --force --sign - --timestamp=none --identifier com.huang.SpiderNotch.FanHelper "$fanhelper" >> "$LOG" 2>&1 \
+        || fail "Couldn't sign the fan helper."
+    else
+      codesign --force --options runtime --timestamp --identifier com.huang.SpiderNotch.FanHelper --sign "$1" "$fanhelper" >> "$LOG" 2>&1 \
+        || fail "Couldn't sign the fan helper with \"$1\"."
+    fi
+  fi
   if [ "$1" = "-" ]; then
     if [ -f "$helper" ]; then
       codesign --force --sign - --timestamp=none "$helper" >> "$LOG" 2>&1 \

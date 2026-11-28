@@ -85,6 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        // Manual fans go back to macOS right away (the helper would also do it by itself).
+        FanControl.shared.restoreAutomaticBeforeQuitting()
         notch?.stop()
     }
 

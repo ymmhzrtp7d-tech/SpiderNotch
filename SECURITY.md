@@ -14,6 +14,14 @@ GitHub's private reporting:
 You'll get a reply within a week. Once it's fixed, the release notes credit
 you (unless you'd rather not).
 
+## The optional fan helper
+
+Manual fan control uses a small root helper (launchd daemon), installed only
+if the user chooses it. It listens on a local Unix socket, answers only the
+user who installed it, accepts only a few fixed commands (`FanProtocol.Request`),
+and can write only fan keys to the SMC (`SMCFan.allowedToWrite`). It restores
+automatic fan control on start, stop, missing heartbeats and high temperatures.
+
 ## How updates are protected
 
 - Every update archive is signed with an **EdDSA (ed25519) key**. The public

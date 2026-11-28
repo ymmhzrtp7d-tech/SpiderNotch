@@ -34,12 +34,17 @@ Sparkle 2. The owner builds with **only the Command Line Tools** (no Xcode).
 6. Shell scripts must run on macOS's bash 3.2 (no `mapfile`, no `${x,,}`, guard
    empty arrays).
 7. Ask the owner before publishing a release, pushing, or anything outward-facing.
-8. **Hardware safety (Performance Center).** `HardwareSensors.swift` is
-   READ-ONLY: never add SMC write commands, never set fan speeds or modes, never
-   touch thermal management. Profiles only switch Apple's documented Energy
-   Modes through `/usr/bin/pmset` with fixed arguments (macOS asks for the
-   admin password). Show values the Mac doesn't report as unavailable, never
-   simulated. Don't offer controls the Mac doesn't support.
+8. **Hardware safety (Performance Center).** The app is READ-ONLY toward the
+   SMC (`HardwareSensors.swift`; `scripts/test.sh` fails if the app's code
+   contains an SMC write). The ONLY writer is the opt-in root helper in
+   `SpiderNotch/FanHelper/` (`SMCFan.swift` allow-lists `Ftst`, `F<n>Md/md`,
+   `F<n>Tg`, nothing else). Keep every safeguard in `FanSafety` /
+   `FanHelper/main.swift`: speeds clamped to each fan's min…max, automatic on
+   helper start/stop, on missing app pings (15 s), at 95 °C or a serious
+   thermal state (then a 2-minute cooldown), and on app quit. The socket only
+   accepts fixed requests (`FanProtocol.Request`) from the installing user.
+   Profiles only switch Apple's Energy Modes via `/usr/bin/pmset` with fixed
+   arguments. Show values the Mac doesn't report as unavailable, never simulated.
 9. **Readable glass.** The island's text is white. `GlassSettings.resolved()`
    keeps a contrast floor so text stays readable at every setting (tested in
    `testGlassReadability`). macOS's blur can't be faded (it stops blurring), so
@@ -74,7 +79,8 @@ Build errors go to `build.log` (full compiler output). Read it when a build fail
 | Island | `IslandController.swift` (+ `IslandMetrics`: sizes from `IslandSize`), `IslandView.swift` (modes, tabs, content scaling), `IslandPanel.swift`, `AppSwitcherView.swift`, `RunningApps.swift`, `NowPlayingView.swift`, `NotchHandle.swift` (marker on screens without a notch) |
 | Liquid Glass and island size | `IslandAppearance.swift` (`GlassSettings`, `ResolvedGlass`, `IslandSize`, presets; pure, tested), `IslandGlass.swift` (`IslandBackdropView`: blur, tint, contrast floor, reflection, rim, notch blend), `IslandSettings.swift` (Settings → Island & Glass, live preview) |
 | Quick Settings (island tab) | `QuickSettingsView.swift` (`QuickSettingsModel`, `QuickSettingsMetrics`) |
-| Performance Center | `HardwareSensors.swift` (read-only SMC, CPU, memory, `MacInfo`), `PerformanceProfiles.swift` (Energy Modes via `pmset`, parsing tested), `PerformanceCenter.swift` (live model; samples only while watched), `PerformanceSettings.swift` (dashboard) |
+| Performance Center | `HardwareSensors.swift` (read-only SMC, CPU, memory, `MacInfo`), `PerformanceProfiles.swift` (Energy Modes via `pmset`, parsing tested), `PerformanceCenter.swift` (live model; samples only while watched), `PerformanceSettings.swift` (dashboard, `FanControlPanel`) |
+| Manual fan control | `FanProtocol.swift` (socket messages + `FanSafety` limits; shared, tested), `FanControl.swift` (app: install/remove helper with admin password, requests, heartbeat), `FanHelper/` (root launchd daemon: `main.swift` socket + watchdog, `SMCFan.swift` the only SMC writer). Built into `Contents/Helpers/SpiderNotchFanHelper` by `build_fan_helper` in `scripts/common.sh` |
 | Cocoon (file hub) | `CocoonStore.swift` (bookmarks, Cocoon.json), `CocoonView.swift` (model + UI, drop zones), `CocoonActions.swift` (open, Quick Look, AirDrop, file picker), `CocoonSettings.swift`, `FileDragWatcher.swift` |
 | Update Center | `UpdateCenter.swift` (release info from GitHub, reminders), `UpdateAnnouncementPanel.swift` (corner card) |
 | Now Playing | `MediaCenter.swift` (merges sources), `MediaSources.swift`, `SystemNowPlaying.swift` + `MediaHelper/` (private MediaRemote via `/usr/bin/perl`), `ScriptRunner.swift`, `SystemVolume.swift` |

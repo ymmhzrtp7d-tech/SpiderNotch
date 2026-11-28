@@ -66,8 +66,8 @@ struct PerformanceSection: View {
                         FanRow(fan: fan, count: center.snapshot.fans.count)
                     }
                 }
-                LabeledContent("Fan control") {
-                    Text("Automatic (macOS)").foregroundStyle(.secondary)
+                if !center.snapshot.fans.isEmpty {
+                    FanControlPanel(fans: center.snapshot.fans)
                 }
             } header: {
                 Text(center.snapshot.fans.count == 1 ? "Fan" : "Fans (\(center.snapshot.fans.count))")
@@ -132,8 +132,14 @@ struct PerformanceSection: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { center.startWatching() }
-        .onDisappear { center.stopWatching() }
+        .onAppear {
+            center.startWatching()
+            FanControl.shared.startWatching()
+        }
+        .onDisappear {
+            center.stopWatching()
+            FanControl.shared.stopWatching()
+        }
     }
 
     private var coresText: String {
@@ -167,10 +173,7 @@ struct PerformanceSection: View {
     }
 
     private var fanFootnote: String {
-        if center.mac.isAppleSilicon {
-            return "Fans are always controlled by macOS, which keeps your Mac safe. On Apple silicon there's no supported way for apps to set fan speeds, so SpiderNotch only shows them (it never writes to the hardware). Many MacBook Pro fans stop completely when the Mac is cool: that shows as “Off”."
-        }
-        return "Fans are always controlled by macOS, which keeps your Mac safe. SpiderNotch only reads fan speeds; it never writes to the hardware."
+        "Many MacBook Pro fans stop completely when the Mac is cool: that shows as “Off”. Fans are under macOS's automatic control unless you switch on manual control above."
     }
 
     private var profileFootnote: String {
@@ -372,5 +375,136 @@ struct ProfileCard: View {
         .buttonStyle(.plain)
         .disabled(!isSupported)
         .opacity(isSupported ? 1 : 0.5)
+    }
+}
+
+// MARK: - Manual fan control
+
+struct FanControlPanel: View {
+    let fans: [FanReading]
+    @ObservedObject var control = FanControl.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Fan control")
+                Spacer()
+                Picker("Fan control", selection: modeBinding) {
+                    Text("Automatic").tag(false)
+                    Text("Manual").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .disabled(!isRunning || control.isBusy)
+            }
+
+            switch control.helper {
+            case .notInstalled, .outdated:
+                helperInstallBox
+            case .installedNotRunning:
+                Label("The fan helper is installed but not answering.", systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                HStack {
+                    Button("Reinstall Fan Helper…") { confirmInstall() }
+                    Button("Remove Fan Helper…") { control.uninstall() }
+                }
+            case .running:
+                if control.isManual {
+                    manualControls
+                } else {
+                    Text("macOS is controlling the fans. Choose Manual to set the speed yourself.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
+
+            if let message = control.message {
+                Label(message, systemImage: control.isBusy ? "hourglass" : "info.circle")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if isRunning {
+                HStack {
+                    Button {
+                        control.restoreAutomatic()
+                    } label: {
+                        Label("Restore Automatic Fans", systemImage: "arrow.uturn.backward.circle.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .disabled(!control.isManual)
+                    Spacer()
+                    Button("Remove Fan Helper…") { control.uninstall() }
+                        .disabled(control.isBusy)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var isRunning: Bool {
+        if case .running = control.helper { return true }
+        return false
+    }
+
+    private var modeBinding: Binding<Bool> {
+        Binding(get: { control.isManual }, set: { manual in
+            if manual {
+                control.setManual(percent: Int(control.percentDraft.rounded()))
+            } else {
+                control.restoreAutomatic()
+            }
+        })
+    }
+
+    private var manualControls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Slider(value: $control.percentDraft, in: 0...100, step: 5,
+                   label: { Text("Fan speed") },
+                   minimumValueLabel: { Text("Min").font(.caption2) },
+                   maximumValueLabel: { Text("Max").font(.caption2) },
+                   onEditingChanged: { editing in
+                       if !editing { control.setManual(percent: Int(control.percentDraft.rounded())) }
+                   })
+            .disabled(control.isBusy)
+            Text(targetText).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var targetText: String {
+        let targets = fans.compactMap { fan -> String? in
+            guard let low = fan.minRPM, let high = fan.maxRPM else { return nil }
+            return "\(Int(FanSafety.target(percent: Int(control.percentDraft), minRPM: low, maxRPM: high))) RPM"
+        }
+        return "Target: " + targets.joined(separator: " / ") + ". Never below each fan's minimum or above its maximum."
+    }
+
+    private var helperInstallBox: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(control.helper == .outdated
+                 ? "The fan helper is from an older SpiderNotch. Update it to use manual fan control."
+                 : "Manual fan control needs a small helper that runs with administrator rights. It's only installed if you choose to, and you can remove it any time.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(control.helper == .outdated ? "Update Fan Helper…" : "Install Fan Helper…") { confirmInstall() }
+                .disabled(control.isBusy)
+        }
+    }
+
+    private func confirmInstall() {
+        let ok = Alerts.confirm(
+            title: "Install the fan helper?",
+            message: """
+            Manual fan control writes to your Mac's fan controller, which Apple doesn't officially support. SpiderNotch keeps it safe:
+
+            • Fans never go below their minimum or above their maximum speed.
+            • Control goes back to macOS automatically if the CPU reaches \(Int(FanSafety.maxTemperature))°C, if macOS reports the Mac is hot, or if SpiderNotch quits or crashes.
+            • "Restore Automatic Fans" works any time, and you can remove the helper whenever you like.
+
+            The helper runs in the background as administrator. macOS will ask for your password and may show "Background Items Added".
+            """,
+            button: "Install")
+        if ok { control.install() }
     }
 }

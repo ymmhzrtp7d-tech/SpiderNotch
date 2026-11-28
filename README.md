@@ -35,7 +35,7 @@
 - **Now Playing**: while music or a video plays (Music, Spotify, Safari, Chrome, YouTube, and any app that reports to macOS), hovering shows the artwork, title, a seek bar, play/pause, next/previous and volume. Click the title to jump to the exact tab or track.
 - **Liquid Glass island**: a glass surface with macOS's live blur, reflection and rim light. Choose transparency, glass colour, intensity and more, with a live preview. Resize it with presets (Minimal to Extra Large) or your own scale, width and height.
 - **Sticker controls**: show or hide the character (the island keeps working), turn its animation off, fine-tune its position.
-- **Mac Performance Center**: live CPU and memory use, CPU and GPU temperatures, fan speeds and the thermal state, with charts. Performance profiles (Quiet, Balanced, Cooling, Custom) use Apple's own Energy Modes; fans always stay under macOS's automatic control.
+- **Mac Performance Center**: live CPU and memory use, CPU and GPU temperatures, fan speeds and the thermal state, with charts. Performance profiles (Quiet, Balanced, Cooling, Custom) use Apple's own Energy Modes. Optional **manual fan speed** (min to max) with a safety watchdog that hands the fans back to macOS when it gets hot or if SpiderNotch stops.
 - **Quick Settings** right in the island: character on/off, glass, size, performance and the app switcher.
 - **Works without a notch** too: external displays get a small pretend notch.
 - **Updates itself**: checks GitHub once a day, shows what's new, installs with one click. Your settings and stickers are kept.

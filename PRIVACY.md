@@ -40,6 +40,9 @@ You can turn off automatic update checks in **Settings → Updates**.
   one photo you choose.
 - **Login Items** (only if you turn on *Launch at login*).
 
+- **Fan helper** (only if you turn on manual fan control): a small background
+  helper installed with your password. It only controls fan speeds, only
+  answers your user account, and never connects to the internet.
 - **Administrator password** (only when you change the performance profile):
   macOS asks for it to switch the Energy Mode with Apple's `pmset` tool.
   SpiderNotch never sees or stores your password.

@@ -73,7 +73,17 @@ macOS turns blur off and the glass is drawn solid.
 
 - Values your Mac doesn't report are shown as unavailable, never guessed.
 - Many MacBook Pro fans stop completely when the Mac is cool: that's "Off".
-- SpiderNotch never sets fan speeds itself; macOS always controls the fans.
+- Fans are automatic unless you choose **Manual** (Settings → Performance →
+  Fans), which needs the fan helper (installed once with your password).
+- Manual fans went back to automatic by themselves? That's the safety
+  watchdog: the CPU reached 95 °C, macOS reported the Mac was hot, or
+  SpiderNotch quit or stopped responding. After a heat stop, manual control
+  waits 2 minutes.
+- "This Mac didn't accept manual fan control": some Macs refuse it; the fans
+  stay automatic.
+- To remove the fan helper: Settings → Performance → **Remove Fan Helper…**
+  (or delete `/Library/LaunchDaemons/com.huang.SpiderNotch.FanHelper.plist`
+  and `/Library/PrivilegedHelperTools/com.huang.SpiderNotch.FanHelper`).
 - **Cooling** needs High Power Mode, which only some MacBook Pro models have.
 - Changing the profile asks for your administrator password. If you cancel,
   nothing changes. **Restore Automatic** puts the Energy Mode back to

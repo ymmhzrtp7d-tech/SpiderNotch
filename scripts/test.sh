@@ -40,10 +40,22 @@ mkdir -p build/tests
 # Updater.swift builds without Sparkle here (#if canImport), so every app file is tested as is.
 if xcrun swiftc -swift-version 5 -parse-as-library -suppress-warnings -D SPIDERNOTCH_TESTS \
      -module-name SpiderNotch -target "$(uname -m)-apple-macos14.0" -sdk "$SDK" \
-     -o build/tests/SpiderNotchTests SpiderNotch/*.swift Tests/SpiderNotchTests.swift; then
+     -o build/tests/SpiderNotchTests SpiderNotch/*.swift SpiderNotch/FanHelper/SMCFan.swift Tests/SpiderNotchTests.swift; then
   build/tests/SpiderNotchTests || bad "Swift unit tests"
 else
   bad "Swift unit tests didn't compile"
+fi
+
+section "Fan helper compiles"
+if xcrun swiftc -swift-version 5 -suppress-warnings -target "$(uname -m)-apple-macos14.0" -sdk "$SDK" \
+     -o build/tests/SpiderNotchFanHelper SpiderNotch/FanHelper/*.swift SpiderNotch/FanProtocol.swift SpiderNotch/HardwareSensors.swift; then
+  echo "Fan helper: OK"
+else
+  bad "Fan helper didn't compile"
+fi
+# Only the helper may write to the SMC: the app's own code must never send the write command.
+if grep -n "writeBytes" SpiderNotch/*.swift; then
+  bad "SMC write code found outside SpiderNotch/FanHelper"
 fi
 
 if [ "$FAILED" -ne 0 ]; then
