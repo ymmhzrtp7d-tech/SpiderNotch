@@ -9,6 +9,8 @@ the release notes and as the "What's new" text in the update window.
 
 ## Unreleased
 
+## 1.7.0 (4 December 2026)
+
 - **SpiderNotch for Windows.** A new Windows x64 app (Windows 10 version 1809
   or newer, and Windows 11) with the same characters, photo stickers, island,
   Now Playing, app switcher, Cocoon, Quick Settings and Liquid Glass settings.
