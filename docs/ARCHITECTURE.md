@@ -6,6 +6,19 @@ Settings → Updates and About, automatic GitHub Releases. Developer ID signing
 and notarization are wired up and turn on when the secrets are added
 (docs/RELEASING.md). The Windows app and the website are not built yet.*
 
+*Status (4 December 2026): the Windows app exists, in `windows/` (see
+windows/README.md). Phase 4 is built: the floating island, characters,
+animations, app switcher, Now Playing (Windows media controls), the Cocoon,
+Quick Settings, all of Settings, the tray icon, several monitors and display
+scaling. From Phase 5: the Velopack installer and updates from GitHub Releases
+(the Release workflow builds and publishes it next to the Mac release), and
+photo stickers in the Mac's format. Still to do: the Microsoft Store package,
+code signing (optional secrets are wired up), background removal and face
+centring for photos, and the website. Two changes from the plan: the shared
+code lives in `windows/src/SpiderNotch.Core` (a port of the Mac's pure logic,
+with its own tests) rather than a `shared/` folder, and the Mac app stays in
+`SpiderNotch/` so nothing about Mac builds changes.*
+
 *One change from the plan below: the Mac update feed is `appcast.xml`
 attached to each GitHub Release, read from
 `https://github.com/<owner>/SpiderNotch/releases/latest/download/appcast.xml`,

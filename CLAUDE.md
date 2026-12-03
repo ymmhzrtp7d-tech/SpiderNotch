@@ -11,6 +11,11 @@ opens an island with an app switcher; while media plays the island shows Now
 Playing. It's distributed as a DMG on GitHub Releases and updates itself with
 Sparkle 2. The owner builds with **only the Command Line Tools** (no Xcode).
 
+There is also a **Windows x64 app** in `windows/` (C#, .NET 10, WPF, no XAML):
+the same features minus the Performance Center, released with the Mac app by
+the Release workflow (Velopack installer + updates). See windows/README.md. The
+golden rules below apply to it too (same setting keys, same sticker format).
+
 ## Golden rules
 
 1. **Don't break existing features.** Hovering always opens the island (the
@@ -62,6 +67,8 @@ bash scripts/render-previews.sh /tmp/previews      # island/Cocoon/update screen
 bash "Install SpiderNotch.command"    # build for this Mac, install to /Applications, open
 bash "Make Release.command"           # full release files into dist/ (local)
 bash scripts/bump-version.sh X.Y.Z    # set a new version (needs a CHANGELOG section)
+bash scripts/build-windows.sh         # Windows x64 installer + portable zip into dist/windows (needs .NET 10)
+dotnet run --project windows/tests/SpiderNotch.Core.Tests -c Release   # Windows shared-logic tests
 ```
 
 Build errors go to `build.log` (full compiler output). Read it when a build fails.
@@ -90,6 +97,7 @@ Build errors go to `build.log` (full compiler output). Read it when a build fail
 | Tests | `Tests/SpiderNotchTests.swift` (Swift, no XCTest), `Tests/test_release_tools.py` |
 | Build & release | `scripts/common.sh` (shared build steps), `scripts/release.conf`, `scripts/fetch-sparkle.sh`, `Make Release.command`, `scripts/release_tools.py` |
 | CI/CD | `.github/workflows/ci.yml` (every push), `.github/workflows/release.yml` (when `VERSION` changes on main) |
+| Windows app | `windows/src/SpiderNotch.Core` (pure logic, tested by `windows/tests/SpiderNotch.Core.Tests`), `windows/src/SpiderNotch.Windows` (the WPF app; `SelfTest.cs` = `--self-test` run by CI); map to the Mac files in windows/README.md |
 
 Every `.swift` file in `SpiderNotch/` is compiled automatically by the scripts.
 After adding or removing files, optionally regenerate the Xcode project with
@@ -126,7 +134,10 @@ to everyone).
   ad-hoc signing + GitHub Releases.
 - Without a Developer ID, builds are ad-hoc signed: first launch needs *Open
   Anyway*, and Automation permissions may be asked again after updates.
-- Windows: planned as a separate native app sharing data files
-  (docs/ARCHITECTURE.md). The CI has a disabled Windows job
-  (`vars.ENABLE_WINDOWS`). Keep shared data (characters, Library.json,
-  CHANGELOG) platform-neutral.
+- Windows: a separate native app (`windows/`) sharing data files: it builds
+  the Mac's `SpiderNotch/Resources/Characters` in directly and reads/writes
+  the same sticker and Cocoon formats. Keep shared data (characters,
+  Library.json, CHANGELOG) platform-neutral. Logic changed on one side
+  (settings keys, layouts, glass rules) usually needs the same change in
+  `windows/src/SpiderNotch.Core`. The Mac can compile the Windows app and run
+  its Core tests, but not run it: CI's Windows job runs `--self-test`.

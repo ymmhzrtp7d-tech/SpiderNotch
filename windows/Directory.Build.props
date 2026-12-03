@@ -1,0 +1,28 @@
+<Project>
+  <!--
+    Shared by every project in windows/. The version comes from the VERSION file
+    at the top of the repository, the same one the Mac app uses, so both apps
+    always carry the same number (1.6.0, or 1.7.0-beta.1 for a test release).
+  -->
+  <PropertyGroup>
+    <SpiderNotchVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../VERSION').Trim())</SpiderNotchVersion>
+    <_SpiderNotchDash>$(SpiderNotchVersion.IndexOf('-'))</_SpiderNotchDash>
+    <VersionPrefix Condition="'$(_SpiderNotchDash)' == '-1'">$(SpiderNotchVersion)</VersionPrefix>
+    <VersionPrefix Condition="'$(_SpiderNotchDash)' != '-1'">$(SpiderNotchVersion.Substring(0, $(_SpiderNotchDash)))</VersionPrefix>
+    <VersionSuffix Condition="'$(_SpiderNotchDash)' != '-1'">$(SpiderNotchVersion.Substring($([MSBuild]::Add($(_SpiderNotchDash), 1))))</VersionSuffix>
+
+    <!-- The GitHub repository with the releases ("owner/name"). Same as scripts/release.conf. -->
+    <SpiderNotchRepository Condition="'$(SpiderNotchRepository)' == ''">ymmhzrtp7d-tech/SpiderNotch</SpiderNotchRepository>
+
+    <Company>SpiderNotch</Company>
+    <Product>SpiderNotch</Product>
+    <Copyright>Copyright © SpiderNotch</Copyright>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Lets the Mac (and Linux) compile the Windows app and run the core tests. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

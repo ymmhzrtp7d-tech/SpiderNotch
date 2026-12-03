@@ -9,6 +9,15 @@ the release notes and as the "What's new" text in the update window.
 
 ## Unreleased
 
+- **SpiderNotch for Windows.** A new Windows x64 app (Windows 10 version 1809
+  or newer, and Windows 11) with the same characters, photo stickers, island,
+  Now Playing, app switcher, Cocoon, Quick Settings and Liquid Glass settings.
+  Your character hangs from a pretend notch at the top of the screen (pick the
+  display and where along the top edge). Download
+  `SpiderNotch-win-Setup.exe` from the release: it installs without an admin
+  password and updates itself. A portable zip is there too. Stickers use the
+  same format on Mac and Windows, so you can copy them between the two.
+
 ## 1.6.0 (28 November 2026)
 
 - **Set the fan speed yourself.** Settings → Performance → Fans now has an

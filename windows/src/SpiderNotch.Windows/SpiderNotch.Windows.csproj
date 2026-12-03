@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    SpiderNotch for Windows: C#, .NET 10 and WPF (see docs/ARCHITECTURE.md).
+    Built for 64-bit Intel/AMD Windows (x64), Windows 10 1809 or newer.
+    The characters are copied in from the Mac app's Resources/Characters, so
+    both apps always ship the same library.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <AssemblyName>SpiderNotch</AssemblyName>
+    <RootNamespace>SpiderNotch.Windows</RootNamespace>
+    <StartupObject>SpiderNotch.Windows.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\SpiderNotch.ico</ApplicationIcon>
+    <Description>SpiderNotch: a character that hangs from the top of your screen, with an island for your apps, music and files.</Description>
+    <!-- The Fluent look for Windows 11 is still marked experimental in WPF. -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+    <!-- Windows Forms is only used for the tray icon: keep its names out of the way of WPF's. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.IO" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SpiderNotch.Core/SpiderNotch.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\SpiderNotch.ico" />
+    <!-- The shared character library (Library.json + picture strips). -->
+    <Content Include="../../../SpiderNotch/Resources/Characters/**/*" LinkBase="Characters" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="SpiderNotchRepository" Value="$(SpiderNotchRepository)" />
+  </ItemGroup>
+</Project>

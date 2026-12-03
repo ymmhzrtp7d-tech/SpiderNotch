@@ -6,7 +6,8 @@ Everything here works with just Apple's free Command Line Tools. Xcode is option
 The code lives on GitHub; every push is tested and built by GitHub Actions,
 and changing `VERSION` on `main` publishes a release (docs/RELEASING.md).
 `CLAUDE.md` is the short guide for AI assistants; `docs/ARCHITECTURE.md` has the
-Mac + Windows plan.
+Mac + Windows plan. The Windows app (in `windows/`) has its own guide:
+windows/README.md.
 
 ## What you need
 
