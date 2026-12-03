@@ -7,6 +7,7 @@
 #   2. The shell scripts parse (and pass shellcheck, if it's installed)
 #   3. Python tests: release tools, changelog, character library, no secrets
 #   4. Swift unit tests (Tests/SpiderNotchTests.swift) compiled with the app code
+#   5. The Windows app: its shared-logic tests, and that it compiles (needs .NET 10)
 # ────────────────────────────────────────────────────────────────────
 set -o pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -56,6 +57,28 @@ fi
 # Only the helper may write to the SMC: the app's own code must never send the write command.
 if grep -n "writeBytes" SpiderNotch/*.swift; then
   bad "SMC write code found outside SpiderNotch/FanHelper"
+fi
+
+section "Windows app (shared logic tests, compiles)"
+# Needs the .NET 10 SDK (on PATH, or in ~/.dotnet). Without it this is skipped:
+# the Windows job in CI always runs it.
+DOTNET=""
+if command -v dotnet >/dev/null 2>&1; then
+  DOTNET="$(command -v dotnet)"
+elif [ -x "$HOME/.dotnet/dotnet" ]; then
+  DOTNET="$HOME/.dotnet/dotnet"
+fi
+if [ -n "$DOTNET" ] && "$DOTNET" --list-sdks 2>/dev/null | grep -q '^10\.'; then
+  export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+  "$DOTNET" run --project windows/tests/SpiderNotch.Core.Tests --configuration Release 2>&1 | tail -n 2 || bad "Windows core tests"
+  if "$DOTNET" build windows/src/SpiderNotch.Windows --configuration Release --nologo --verbosity quiet > build/tests/windows-build.log 2>&1; then
+    echo "Windows app: compiles"
+  else
+    grep -E "error" build/tests/windows-build.log | sort -u | head -n 20
+    bad "Windows app didn't compile (build/tests/windows-build.log)"
+  fi
+else
+  echo "(.NET 10 SDK not installed; skipped)"
 fi
 
 if [ "$FAILED" -ne 0 ]; then

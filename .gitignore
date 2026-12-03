@@ -26,6 +26,15 @@ sparkle_*key*
 .env.*
 *.secret
 
+# ── Windows app (.NET) build output ──────────────────────────────────
+windows/**/bin/
+windows/**/obj/
+windows/Releases/
+windows/publish/
+*.user
+.vs/
+TestResults/
+
 # ── Mac and Xcode clutter ────────────────────────────────────────────
 .DS_Store
 xcuserdata/

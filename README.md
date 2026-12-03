@@ -6,7 +6,8 @@
 
 <p align="center">
   A cute character lives in your Mac's notch.<br>
-  Hover and it drops down on its thread. Click it for an app switcher. Play music and it shows what's playing.
+  Hover and it drops down on its thread. Click it for an app switcher. Play music and it shows what's playing.<br>
+  Now on Windows too, hanging from a pretend notch at the top of your screen.
 </p>
 
 <p align="center">
@@ -14,12 +15,15 @@
   <a href="https://github.com/ymmhzrtp7d-tech/SpiderNotch/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ymmhzrtp7d-tech/SpiderNotch/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-blue">
   <img alt="Apple silicon and Intel" src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-universal-lightgrey">
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-blue">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-green"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/ymmhzrtp7d-tech/SpiderNotch/releases/latest/download/SpiderNotch.dmg"><b>⬇︎ Download SpiderNotch for Mac (.dmg)</b></a><br>
-  <sub>macOS 14 or newer · Apple silicon and Intel · free and open source</sub>
+  <sub>macOS 14 or newer · Apple silicon and Intel · free and open source</sub><br>
+  <a href="https://github.com/ymmhzrtp7d-tech/SpiderNotch/releases/latest/download/SpiderNotch-win-Setup.exe"><b>⬇︎ Download SpiderNotch for Windows (Setup.exe)</b></a><br>
+  <sub>Windows 10 (1809) or 11 · 64-bit (x64) · no admin rights needed</sub>
 </p>
 
 <p align="center">
@@ -58,13 +62,32 @@
 | Screen | Best on MacBooks with a notch; works on any screen |
 | Disk | About 15 MB |
 
+### On Windows
+
+1. **[Download SpiderNotch-win-Setup.exe](https://github.com/ymmhzrtp7d-tech/SpiderNotch/releases/latest/download/SpiderNotch-win-Setup.exe)** and open it. It installs for you only (no admin password) and starts SpiderNotch. Prefer not to install? Use **SpiderNotch-win-Portable.zip** from the [Releases page](https://github.com/ymmhzrtp7d-tech/SpiderNotch/releases) instead.
+2. SpiderNotch lives in the **system tray** (click **^** next to the clock if you don't see it). Push your mouse against the **top edge of the screen**, in the middle, and say hi. Settings → General lets you pick the display and move it left or right.
+
+**The first time only:** if Windows says *"Windows protected your PC"*, click **More info**, then **Run anyway**. This is SmartScreen being careful with a new download; see [Troubleshooting](docs/TROUBLESHOOTING.md#windows).
+
+| Windows | |
+|---|---|
+| Version | Windows 10 version 1809 or newer, or Windows 11 |
+| PC | 64-bit Intel or AMD (x64). Windows 11 on Arm runs it through its x64 emulation |
+| Disk | About 190 MB (the app carries its own copy of .NET, so nothing else to install) |
+
+Everything works the same, with Windows' own tools: Now Playing reads Windows' media controls (Spotify, Media Player, YouTube in Edge, Chrome or Firefox…), the app switcher lists your open windows, and the Cocoon shares files with Windows' Share sheet. Your stickers are kept in `%AppData%\SpiderNotch`, in the same format as on the Mac.
+
 ### Updating
 
 SpiderNotch checks for updates by itself once a day. You can also choose **Check for Updates…** from the spider menu, or open **Settings → Updates**. Updates install in place: no reinstalling, and your settings, characters and stickers are kept.
 
+On Windows it checks every few hours and tells you with a small notification; choose **Update Available…** (or **Check for Updates…**) from the tray icon's menu. It downloads only what changed and restarts.
+
 ### Uninstall
 
 Choose **Quit SpiderNotch** from the spider menu and drag SpiderNotch from Applications to the Trash. To also remove your stickers, delete `~/Library/Application Support/SpiderNotch`.
+
+On Windows: **Settings → Apps → Installed apps → SpiderNotch → Uninstall**. To also remove your stickers, delete `%AppData%\SpiderNotch`.
 
 ## Using it
 
@@ -102,15 +125,18 @@ bash "Install SpiderNotch.command"   # builds, installs into /Applications, open
 bash scripts/test.sh                 # runs all the checks
 ```
 
+The Windows app builds on your Mac too, with the free [.NET 10 SDK](https://dot.net): `bash scripts/build-windows.sh` makes `dist/windows/SpiderNotch-win-Setup.exe` to try on a PC.
+
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute
 - [DEVELOPING.md](DEVELOPING.md): building, adding characters, how Now Playing works
 - [docs/RELEASING.md](docs/RELEASING.md): publishing a new version (automatic updates)
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is put together, and the plan for Windows
+- [windows/README.md](windows/README.md): the Windows app (C#, .NET 10, WPF): building, testing, how it maps to the Mac code
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is put together on Mac and Windows
 - [CLAUDE.md](CLAUDE.md): the guide for AI assistants working on this code
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version
 
 ## Licence
 
-SpiderNotch is free and open source under the [MIT licence](LICENSE). Automatic updates use [Sparkle](https://sparkle-project.org) (MIT).
+SpiderNotch is free and open source under the [MIT licence](LICENSE). Automatic updates use [Sparkle](https://sparkle-project.org) (MIT) on the Mac and [Velopack](https://velopack.io) (MIT) on Windows.
 
-SpiderNotch is an independent project, not affiliated with Apple.
+SpiderNotch is an independent project, not affiliated with Apple or Microsoft.

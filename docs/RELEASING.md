@@ -33,8 +33,22 @@ installed SpiderNotch offers the update within a day.
    - signs the `.zip` with the Sparkle update key and writes `appcast.xml`,
    - checks that the app launches,
    - publishes GitHub Release `v1.4.0` with the notes from `CHANGELOG.md`.
-6. Done. Installed copies check `releases/latest/download/appcast.xml` once a
-   day and offer the update.
+
+   Then its **Windows** job, on a Windows machine:
+   - runs the Windows tests and builds the Windows x64 app (with its own copy
+     of .NET, so people don't need to install anything),
+   - runs `SpiderNotch.exe --self-test` (opens every Settings page and island
+     mode, makes and deletes a sticker),
+   - packages it with Velopack: `SpiderNotch-win-Setup.exe`,
+     `SpiderNotch-win-Portable.zip`, the update packages and `releases.win.json`
+     (signed, if a Windows certificate is set up),
+   - adds them to the same release and adds the Windows download links to its
+     notes.
+6. Done. Installed copies check `releases/latest/download/appcast.xml` (Mac)
+   or the releases' `releases.win.json` (Windows) and offer the update.
+
+If only the Windows job fails, the Mac release is already out: fix the problem
+and re-run the failed job from the Actions tab (*Re-run failed jobs*).
 
 Choosing the number (semantic versioning):
 
@@ -54,7 +68,8 @@ nothing.
 Updaters only move forward. Fix the problem (or revert the change) and publish
 a higher version, such as `1.4.1`. To stop more people getting the bad version
 in the meantime, delete its GitHub Release (the tag can stay): the update feed
-then points at the previous release again.
+then points at the previous release again. This works for both the Mac and the
+Windows updates.
 
 ## One-time setup
 
@@ -102,11 +117,36 @@ are no warnings.
 The next release is signed and notarized automatically. Switching from ad-hoc
 to Developer ID is safe for updates because Sparkle checks the EdDSA signature.
 
+### Windows code signing (optional)
+
+Without it, Windows SmartScreen says *"Windows protected your PC"* the first
+time someone opens the installer, and they click **More info → Run anyway**
+(see TROUBLESHOOTING.md). Updates install without warnings either way. With a
+code signing certificate (from a certificate company, or free for open source
+from SignPath Foundation; see docs/PUBLISHING-GUIDE.md) the warning goes away
+as the certificate builds a reputation.
+
+To use a `.pfx` certificate, add these GitHub secrets:
+
+| Secret | Value |
+|---|---|
+| `WINDOWS_CERTIFICATE_PFX` | `base64 -i certificate.pfx \| pbcopy`, then paste |
+| `WINDOWS_CERTIFICATE_PASSWORD` | the `.pfx` password |
+
+The next release signs the app and the installer automatically. Many newer
+certificates live on a hardware key or in a cloud service instead of a `.pfx`;
+those need Velopack's `--signTemplate` in the Windows job instead.
+
 ### Making releases on your Mac instead
 
 `bash "Make Release.command"` builds the same files into `dist/` using the
 signing key from your Keychain (and your Developer ID, if you have one). Upload
 them to a GitHub Release by hand, including `appcast.xml`.
+
+`bash scripts/build-windows.sh` (needs the .NET 10 SDK) builds an unsigned
+Windows installer into `dist/windows/` for testing on a PC. For real Windows
+releases let the Release workflow do it: it also uploads the update files
+(`releases.win.json` and the packages) that installed copies look for.
 
 ## Files involved
 
@@ -120,3 +160,6 @@ them to a GitHub Release by hand, including `appcast.xml`.
 | `scripts/release_tools.py` | Changelog extraction and appcast writing |
 | `.github/workflows/release.yml` | Runs all of the above on GitHub and publishes |
 | `SpiderNotch/Updater.swift` | The in-app updater (Sparkle) |
+| `windows/Directory.Build.props` | Gives the Windows app the same `VERSION` |
+| `windows/src/SpiderNotch.Windows/Updates/UpdateService.cs` | The Windows in-app updater (Velopack, reads GitHub Releases) |
+| `scripts/build-windows.sh` | A local Windows test build (installer + portable zip) |

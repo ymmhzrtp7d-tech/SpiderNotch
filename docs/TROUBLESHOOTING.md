@@ -105,7 +105,52 @@ defaults delete com.huang.SpiderNotch
 
 To also delete your stickers: remove `~/Library/Application Support/SpiderNotch`.
 
+## Windows
+
+### "Windows protected your PC"
+
+SmartScreen shows this for new downloads that aren't signed with a paid code
+signing certificate. Click **More info**, then **Run anyway**. It's only needed
+once; updates install without asking.
+
+### I don't see SpiderNotch
+
+- It lives in the **system tray**: click **^** next to the clock. To keep it
+  visible, drag the icon onto the taskbar (or Settings → Personalization →
+  Taskbar → Other system tray icons → SpiderNotch → On).
+- Push the pointer against the **very top edge** of the screen, near the middle
+  (a slim marker shows the spot). Settings → General → *Where it appears* picks
+  the display and moves it left or right.
+- It stays out of the way of full-screen apps, games and videos.
+- Starting SpiderNotch again (Start menu) opens its Settings.
+
+### Now Playing doesn't show my music or video
+
+SpiderNotch shows what Windows' own media controls show (the box that appears
+when you press a volume key). Spotify, Media Player, VLC, and YouTube or other
+sites in Edge, Chrome, Firefox, Brave and Opera all report there. If an app
+isn't in that box, SpiderNotch can't see it either. Check Settings → Now
+Playing → *What SpiderNotch can see* while it plays.
+
+### Where are my settings and stickers?
+
+- Settings, stickers, character packs and the Cocoon: `%AppData%\SpiderNotch`
+  (type it in File Explorer's address bar). Stickers use the same format as the
+  Mac: copy a sticker folder between the two and it just works.
+- The log (attach it to a bug report): `%LocalAppData%\SpiderNotch\SpiderNotch.log`.
+- Settings → General → *Your files* opens both folders.
+
+To reset only the look: Settings → General → **Reset to Defaults…**. To reset
+everything, quit SpiderNotch (tray menu → Quit) and delete
+`%AppData%\SpiderNotch\settings.json`.
+
+### Updates
+
+Copies installed with **SpiderNotch-win-Setup.exe** update themselves (tray
+menu → *Check for Updates…*). The portable zip can't: download the newest one
+from the [Releases page](https://github.com/ymmhzrtp7d-tech/SpiderNotch/releases).
+
 ## Still stuck?
 
 [Report a bug](https://github.com/ymmhzrtp7d-tech/SpiderNotch/issues/new?template=bug_report.yml)
-with your SpiderNotch version, macOS version and what you tried.
+with your SpiderNotch version, macOS or Windows version and what you tried.

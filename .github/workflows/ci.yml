@@ -61,20 +61,41 @@ jobs:
           path: build/SpiderNotch.app
           retention-days: 14
 
-  # Placeholder for the future Windows app (see docs/ARCHITECTURE.md).
-  # Turn it on with the repository variable ENABLE_WINDOWS = true once a
-  # windows/ folder with a .NET solution exists.
+  # The Windows app (windows/, C# and WPF): the shared-logic tests, a
+  # self-contained x64 build, and a run on a real Windows desktop that opens
+  # every Settings page and island mode (SpiderNotch.exe --self-test).
   windows:
-    name: Windows — build (future)
-    if: vars.ENABLE_WINDOWS == 'true'
+    name: Windows x64 — test and build
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Build and test
+
+      - name: Core tests
+        run: dotnet run --project windows/tests/SpiderNotch.Core.Tests --configuration Release
+
+      - name: Build (self-contained, x64)
+        run: dotnet publish windows/src/SpiderNotch.Windows --configuration Release --runtime win-x64 --self-contained true --output build/windows/SpiderNotch
+
+      - name: Self-test (opens every page, then quits)
         shell: pwsh
         run: |
-          if (-not (Test-Path windows)) { Write-Host "No windows/ folder yet."; exit 0 }
-          dotnet test windows --configuration Release
+          $env:SPIDERNOTCH_SUPPORT_FOLDER = Join-Path $env:RUNNER_TEMP "SpiderNotchSelfTest"
+          $p = Start-Process -FilePath "build/windows/SpiderNotch/SpiderNotch.exe" -ArgumentList "--self-test" -PassThru
+          $null = $p.Handle  # keeps the exit code readable
+          $finished = $p.WaitForExit(120000)
+          $log = Join-Path $env:LOCALAPPDATA "SpiderNotch/SpiderNotch.log"
+          if (Test-Path $log) { Get-Content $log }
+          if (-not $finished) { Stop-Process -Id $p.Id -Force; throw "The self-test didn't finish in 2 minutes." }
+          if ($p.ExitCode -ne 0) { throw "The self-test failed (exit code $($p.ExitCode)). See the log above." }
+
+      - name: Upload app (unsigned test build, 14 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpiderNotch-Windows-x64-test-build
+          path: build/windows/SpiderNotch
+          retention-days: 14

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Everything in SpiderNotch for Windows that doesn't need a screen: settings,
+    sizes and timings, the glass readability rules, the Cocoon, sticker files,
+    version numbers. Plain .NET, so the tests run on Windows, Mac and Linux.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SpiderNotch.Core</RootNamespace>
+  </PropertyGroup>
+</Project>
